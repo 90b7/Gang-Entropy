@@ -1,0 +1,119 @@
+
+:root {
+  --entropy-gold: #c9a34a;
+  --entropy-gold-light: #f0d58a;
+  --entropy-dark: #090909;
+}
+
+/* خلفية إضاءة الماوس */
+.entropy-cursor-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(201, 163, 74, 0.12),
+    transparent 70%
+  );
+  transition: opacity 0.4s ease;
+}
+
+.entropy-cursor-glow.active {
+  opacity: 1;
+}
+
+/* تفاعل الأزرار والبطاقات */
+.entropy-interactive {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.35s cubic-bezier(.2,.8,.2,1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+  will-change: transform;
+}
+
+.entropy-interactive:hover {
+  transform: translateY(-5px);
+  border-color: rgba(201, 163, 74, 0.65);
+  box-shadow:
+    0 12px 35px rgba(0, 0, 0, 0.3),
+    0 0 22px rgba(201, 163, 74, 0.13);
+}
+
+/* تأثير الضوء الداخلي */
+.entropy-interactive::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+
+.entropy-interactive:hover::after {
+  transform: translateX(120%);
+}
+
+/* الشعار */
+.entropy-logo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: entropyAppear 1.1s ease both;
+}
+
+.entropy-logo img {
+  display: block;
+  width: min(220px, 70vw);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px rgba(201, 163, 74, 0.2));
+  transition:
+    filter 0.4s ease,
+    transform 0.4s ease;
+}
+
+.entropy-logo:hover img {
+  transform: scale(1.035);
+  filter: drop-shadow(0 0 24px rgba(201, 163, 74, 0.45));
+}
+
+@keyframes entropyAppear {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* دعم الجوال وتقليل الحركة */
+@media (hover: none) {
+  .entropy-cursor-glow {
+    display: none;
+  }
+
+  .entropy-interactive:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entropy-interactive,
+  .entropy-logo,
+  .entropy-logo img {
+    animation: none;
+    transition: none;
+  }
+}
