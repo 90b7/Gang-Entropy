@@ -8,8 +8,177 @@ import {
   LogOut,
   Plus,
   RefreshCw,
-  LockKeyhole
+  LockKeyhole,
+  Trophy,
+  Swords,
+  TrendingUp,
+  History,
+  ChevronLeft,
+  Crown,
+  Target,
+  Medal
 } from 'lucide-react';
+
+const menuItems = [
+  { id: 'myrank', label: 'رانك عصابتك', icon: Shield },
+  { id: 'ranking', label: 'رانك العصابات', icon: Trophy },
+  { id: 'rivals', label: 'الخصوم', icon: Swords },
+  { id: 'progress', label: 'تطور الرانك', icon: TrendingUp },
+  { id: 'history', label: 'سجل التغييرات', icon: History }
+];
+
+const pageTitles = {
+  myrank: 'رانك عصابتك',
+  ranking: 'رانك العصابات',
+  rivals: 'الخصوم',
+  progress: 'تطور الرانك',
+  history: 'سجل التغييرات'
+};
+
+function ComingSoon({ icon: Icon, title, description }) {
+  return (
+    <div className="rank-placeholder">
+      <div className="rank-placeholder-icon">
+        <Icon size={34} />
+      </div>
+      <span className="coming-soon">قريباً</span>
+      <h2>{title}</h2>
+      <p>{description}</p>
+    </div>
+  );
+}
+
+function MyRankPage({ gang }) {
+  return (
+    <div className="rank-page">
+      <div className="rank-heading">
+        <div>
+          <p className="eyebrow">GANG RANKING SYSTEM</p>
+          <h2>رانك عصابتك</h2>
+          <p>تابع رتبة عصابتك ومكانتها بين العصابات</p>
+        </div>
+        <Shield size={30} />
+      </div>
+
+      <div className="rank-main-card">
+        <div className="rank-emblem-placeholder">
+          <Crown size={48} />
+          <span>RANK EMBLEM</span>
+        </div>
+
+        <div className="rank-main-info">
+          <span className="rank-label">CURRENT RANK</span>
+          <h1>لم يتم تحديد الرتبة</h1>
+          <p>{gang?.name || 'عصابتك'}</p>
+        </div>
+
+        <div className="rank-divider" />
+
+        <div className="rank-info-grid">
+          <div>
+            <span>النقاط</span>
+            <strong>—</strong>
+          </div>
+          <div>
+            <span>الترتيب</span>
+            <strong>—</strong>
+          </div>
+          <div>
+            <span>المستوى</span>
+            <strong>—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="rank-list">
+        <div className="rank-list-item">
+          <Medal size={22} />
+          <div>
+            <b>شعار الرتبة</b>
+            <p>سيتم إضافة شعارات الرتب لاحقاً</p>
+          </div>
+        </div>
+
+        <div className="rank-list-item">
+          <Target size={22} />
+          <div>
+            <b>نقاط العصابة</b>
+            <p>سيظهر مجموع نقاط عصابتك هنا</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GangRankPage({ page, gang, entries }) {
+  if (page === 'myrank') {
+    return <MyRankPage gang={gang} />;
+  }
+
+  if (page === 'ranking') {
+    return (
+      <ComingSoon
+        icon={Trophy}
+        title="رانك العصابات"
+        description="هنا سيظهر ترتيب جميع العصابات حسب نقاطها ورُتبها."
+      />
+    );
+  }
+
+  if (page === 'rivals') {
+    return (
+      <ComingSoon
+        icon={Swords}
+        title="الخصوم"
+        description="هنا ستظهر العصابات المنافسة والتحديات بينها."
+      />
+    );
+  }
+
+  if (page === 'progress') {
+    return (
+      <ComingSoon
+        icon={TrendingUp}
+        title="تطور الرانك"
+        description="تابع تقدم عصابتك والنقاط التي تحتاجها للوصول إلى الرتبة التالية."
+      />
+    );
+  }
+
+  if (page === 'history') {
+    return (
+      <div className="rank-page">
+        <div className="rank-heading">
+          <div>
+            <p className="eyebrow">ACTIVITY LOG</p>
+            <h2>سجل التغييرات</h2>
+            <p>آخر السجلات المسجلة لعصابتك</p>
+          </div>
+          <History size={30} />
+        </div>
+
+        <div className="entries rank-entries">
+          {entries.map(item => (
+            <article className="entry entropy-interactive" key={item.id}>
+              <b>{item.title}</b>
+              <p>{item.details}</p>
+              <small>
+                {new Date(item.created_at).toLocaleString('ar-SA')}
+              </small>
+            </article>
+          ))}
+
+          {!entries.length && (
+            <p className="empty">لا توجد تغييرات مسجلة حتى الآن.</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -25,6 +194,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [activePage, setActivePage] = useState('myrank');
 
   useEffect(() => {
     if (!supabase) return;
@@ -48,6 +218,7 @@ export default function App() {
       setGang(null);
       setEntries([]);
       setGangs([]);
+      setActivePage('myrank');
     }
   }, [session]);
 
@@ -96,6 +267,7 @@ export default function App() {
       const { data: es, error: ee } = await supabase
         .from('gang_entries')
         .select('id,title,details,status,created_at')
+        .eq('gang_id', p.gang_id)
         .order('created_at', { ascending: false });
 
       if (ee) {
@@ -248,6 +420,88 @@ export default function App() {
     );
   }
 
+  if (profile?.role !== 'admin') {
+    return (
+      <main className="gang-dashboard entropy-theme">
+        <EntropyEffects />
+
+        <aside className="gang-sidebar">
+          <div className="sidebar-brand">
+            <EntropyLogo />
+            <div>
+              <b>GANG ENTROPY</b>
+              <small>RANKED SYSTEM</small>
+            </div>
+          </div>
+
+          <div className="sidebar-label">القائمة الرئيسية</div>
+
+          <nav className="gang-nav">
+            {menuItems.map(item => {
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.id}
+                  className={`gang-nav-item ${activePage === item.id ? 'active' : ''}`}
+                  onClick={() => setActivePage(item.id)}
+                >
+                  <Icon size={19} />
+                  <span>{item.label}</span>
+                  <ChevronLeft className="nav-arrow" size={16} />
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="sidebar-bottom">
+            <div className="sidebar-gang">
+              <div className="sidebar-gang-mark">
+                <Shield size={20} />
+              </div>
+              <div>
+                <small>العصابة الحالية</small>
+                <b>{gang?.name || 'حساب عصابة'}</b>
+              </div>
+            </div>
+
+            <button className="sidebar-logout" onClick={signOut}>
+              <LogOut size={17} />
+              تسجيل الخروج
+            </button>
+          </div>
+        </aside>
+
+        <section className="gang-content">
+          <header className="gang-content-top">
+            <div>
+              <p className="eyebrow">ENTROPY RANKED</p>
+              <h1>{pageTitles[activePage]}</h1>
+            </div>
+
+            <button className="ghost" onClick={loadDashboard}>
+              <RefreshCw size={16} />
+              تحديث
+            </button>
+          </header>
+
+          {error && <div className="error wide">{error}</div>}
+          {notice && <div className="notice">{notice}</div>}
+
+          <GangRankPage
+            page={activePage}
+            gang={gang}
+            entries={entries}
+          />
+
+          <footer>
+            GANG ENTROPY <span>نظام إدارة العصابات</span>
+          </footer>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="app-shell entropy-theme">
       <EntropyEffects />
@@ -262,11 +516,7 @@ export default function App() {
         </div>
 
         <div className="user">
-          <span>
-            {profile?.role === 'admin'
-              ? 'الإدارة'
-              : gang?.name || 'حساب عصابة'}
-          </span>
+          <span>الإدارة</span>
           <button className="ghost" onClick={signOut}>
             <LogOut size={17} /> خروج
           </button>
@@ -276,11 +526,7 @@ export default function App() {
       <section className="welcome">
         <div>
           <p className="eyebrow">CONTROL PANEL</p>
-          <h1>
-            {profile?.role === 'admin'
-              ? 'لوحة تحكم الإدارة'
-              : `مرحباً، ${gang?.name || 'بك'}`}
-          </h1>
+          <h1>لوحة تحكم الإدارة</h1>
           <p>إدارة منظمة وآمنة ضمن نظام Entropy</p>
         </div>
 
@@ -292,53 +538,43 @@ export default function App() {
       {error && <div className="error wide">{error}</div>}
       {notice && <div className="notice">{notice}</div>}
 
-      {profile?.role === 'admin' && (
-        <section className="panel section">
-          <div className="section-title">
-            <Users />
-            <div>
-              <h2>العصابات</h2>
-              <p>إضافة العصابات وإدارة حساباتها</p>
+      <section className="panel section">
+        <div className="section-title">
+          <Users />
+          <div>
+            <h2>العصابات</h2>
+            <p>إضافة العصابات وإدارة حساباتها</p>
+          </div>
+        </div>
+
+        <form className="inline-form" onSubmit={addGang}>
+          <input
+            value={gangName}
+            onChange={e => setGangName(e.target.value)}
+            placeholder="اسم العصابة الجديدة"
+            required
+          />
+          <button className="gold-button" disabled={busy}>
+            <Plus size={17} /> إضافة عصابة
+          </button>
+        </form>
+
+        <div className="gang-grid">
+          {gangs.map(g => (
+            <div className="gang-card entropy-interactive" key={g.id}>
+              <Shield size={18} />
+              <b>{g.name}</b>
             </div>
-          </div>
-
-          <form className="inline-form" onSubmit={addGang}>
-            <input
-              value={gangName}
-              onChange={e => setGangName(e.target.value)}
-              placeholder="اسم العصابة الجديدة"
-              required
-            />
-            <button className="gold-button" disabled={busy}>
-              <Plus size={17} /> إضافة عصابة
-            </button>
-          </form>
-
-          <div className="gang-grid">
-            {gangs.map(g => (
-              <div className="gang-card entropy-interactive" key={g.id}>
-                <Shield size={18} />
-                <b>{g.name}</b>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+          ))}
+        </div>
+      </section>
 
       <section className="panel section">
         <div className="section-title">
           <LockKeyhole />
           <div>
-            <h2>
-              {profile?.role === 'admin'
-                ? 'سجلات جميع العصابات'
-                : 'سجلات العصابة'}
-            </h2>
-            <p>
-              {profile?.role === 'admin'
-                ? 'عرض شامل حسب صلاحيات الإدارة'
-                : 'لا يمكن لحسابك الاطلاع على بيانات العصابات الأخرى'}
-            </p>
+            <h2>سجلات جميع العصابات</h2>
+            <p>عرض شامل حسب صلاحيات الإدارة</p>
           </div>
         </div>
 
@@ -362,17 +598,12 @@ export default function App() {
 
         <div className="entries">
           {entries.map(item => (
-            <article
-              className="entry entropy-interactive"
-              key={item.id}
-            >
+            <article className="entry entropy-interactive" key={item.id}>
               <div>
                 <b>{item.title}</b>
-                {profile?.role === 'admin' && (
-                  <span className="tag">
-                    {item.gangs?.name || 'غير محدد'}
-                  </span>
-                )}
+                <span className="tag">
+                  {item.gangs?.name || 'غير محدد'}
+                </span>
               </div>
               <p>{item.details}</p>
               <small>
@@ -393,4 +624,3 @@ export default function App() {
     </main>
   );
 }
-
