@@ -16,7 +16,9 @@ import {
   ChevronLeft,
   Crown,
   Target,
-  Medal
+  Medal,
+  Eye,
+  ArrowRight
 } from 'lucide-react';
 
 const menuItems = [
@@ -121,7 +123,7 @@ function GangRankPage({ page, gang, entries }) {
       <ComingSoon
         icon={Trophy}
         title="رانك العصابات"
-        description="هنا سيظهر ترتيب جميع العصابات حسب نقاطها ورُتبها."
+        description="هنا سيظهر ترتيب جميع العصابات حسب نقاطها ورتبها."
       />
     );
   }
@@ -195,6 +197,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [activePage, setActivePage] = useState('myrank');
+  const [previewRank, setPreviewRank] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -219,6 +222,7 @@ export default function App() {
       setEntries([]);
       setGangs([]);
       setActivePage('myrank');
+      setPreviewRank(false);
     }
   }, [session]);
 
@@ -420,7 +424,7 @@ export default function App() {
     );
   }
 
-  if (profile?.role !== 'admin') {
+  if (profile?.role !== 'admin' || previewRank) {
     return (
       <main className="gang-dashboard entropy-theme">
         <EntropyEffects />
@@ -460,29 +464,66 @@ export default function App() {
                 <Shield size={20} />
               </div>
               <div>
-                <small>العصابة الحالية</small>
-                <b>{gang?.name || 'حساب عصابة'}</b>
+                <small>
+                  {profile?.role === 'admin' ? 'وضع المعاينة' : 'العصابة الحالية'}
+                </small>
+                <b>{gang?.name || (profile?.role === 'admin' ? 'معاينة الإدارة' : 'حساب عصابة')}</b>
               </div>
             </div>
 
-            <button className="sidebar-logout" onClick={signOut}>
-              <LogOut size={17} />
-              تسجيل الخروج
-            </button>
+            {profile?.role === 'admin' ? (
+              <button
+                className="sidebar-logout"
+                onClick={() => {
+                  setPreviewRank(false);
+                  setActivePage('myrank');
+                }}
+              >
+                <ArrowRight size={17} />
+                العودة للإدارة
+              </button>
+            ) : (
+              <button className="sidebar-logout" onClick={signOut}>
+                <LogOut size={17} />
+                تسجيل الخروج
+              </button>
+            )}
           </div>
         </aside>
 
         <section className="gang-content">
+          {profile?.role === 'admin' && (
+            <div className="preview-banner">
+              <Eye size={17} />
+              أنت الآن في وضع معاينة واجهة العصابات
+            </div>
+          )}
+
           <header className="gang-content-top">
             <div>
               <p className="eyebrow">ENTROPY RANKED</p>
               <h1>{pageTitles[activePage]}</h1>
             </div>
 
-            <button className="ghost" onClick={loadDashboard}>
-              <RefreshCw size={16} />
-              تحديث
-            </button>
+            <div className="preview-actions">
+              {profile?.role === 'admin' && (
+                <button
+                  className="gold-button"
+                  onClick={() => {
+                    setPreviewRank(false);
+                    setActivePage('myrank');
+                  }}
+                >
+                  <ArrowRight size={17} />
+                  العودة للإدارة
+                </button>
+              )}
+
+              <button className="ghost" onClick={loadDashboard}>
+                <RefreshCw size={16} />
+                تحديث
+              </button>
+            </div>
           </header>
 
           {error && <div className="error wide">{error}</div>}
@@ -534,6 +575,18 @@ export default function App() {
           <RefreshCw size={16} /> تحديث
         </button>
       </section>
+
+      <button
+        className="gold-button"
+        onClick={() => {
+          setActivePage('myrank');
+          setPreviewRank(true);
+        }}
+        style={{ marginBottom: '20px' }}
+      >
+        <Eye size={18} />
+        معاينة واجهة الرانك
+      </button>
 
       {error && <div className="error wide">{error}</div>}
       {notice && <div className="notice">{notice}</div>}
