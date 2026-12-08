@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { supabase, isConfigured } from './supabase';
 import { usernameToEmail } from './auth';
@@ -31,16 +32,22 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+    });
+
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, next) => setSession(next)
     );
+
     return () => listener.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (session) loadDashboard();
-    else {
+    if (session) {
+      loadDashboard();
+    } else {
       setProfile(null);
       setGang(null);
       setEntries([]);
@@ -50,6 +57,8 @@ export default function App() {
   }, [session]);
 
   async function loadDashboard() {
+    if (!supabase || !session) return;
+
     setError('');
 
     const { data: p, error: pe } = await supabase
@@ -75,16 +84,21 @@ export default function App() {
         supabase.from('gangs')
           .select('id,name,color,logo_url,leader_name,status,created_at')
           .order('created_at', { ascending: false }),
+
         supabase.from('gang_entries')
           .select('id,title,details,status,entry_type,member_name,created_at,gangs(name)')
           .order('created_at', { ascending: false }),
+
         supabase.from('profiles')
           .select('user_id,username,gang_id')
           .eq('role', 'gang')
           .not('gang_id', 'is', null)
       ]);
 
-      if (ge || ee || pe2) setError('تعذر تحميل بيانات الإدارة.');
+      if (ge || ee || pe2) {
+        setError('تعذر تحميل بيانات الإدارة.');
+      }
+
       setGangs(gs || []);
       setEntries(es || []);
       setAccounts(Object.fromEntries((ps || []).map(a => [a.gang_id, a])));
@@ -100,13 +114,17 @@ export default function App() {
         .select('id,title,details,status,entry_type,member_name,created_at')
         .order('created_at', { ascending: false });
 
-      if (ee) setError('تعذر تحميل بيانات العصابة.');
+      if (ee) {
+        setError('تعذر تحميل بيانات العصابة.');
+      }
+
       setEntries(es || []);
     }
   }
 
   async function signIn(e) {
     e.preventDefault();
+
     setBusy(true);
     setError('');
 
@@ -130,6 +148,7 @@ export default function App() {
 
   async function addEntry(e) {
     e.preventDefault();
+
     setBusy(true);
     setError('');
     setNotice('');
@@ -141,9 +160,13 @@ export default function App() {
       member_name: memberName.trim() || null
     };
 
-    if (profile?.role === 'admin') payload.gang_id = entryGangId;
+    if (profile?.role === 'admin') {
+      payload.gang_id = entryGangId;
+    }
 
-    const { error: e1 } = await supabase.from('gang_entries').insert(payload);
+    const { error: e1 } = await supabase
+      .from('gang_entries')
+      .insert(payload);
 
     if (e1) {
       setError('لم نتمكن من إضافة السجل. تحقق من صلاحيات الحساب.');
@@ -161,6 +184,7 @@ export default function App() {
 
   async function addGang(e) {
     e.preventDefault();
+
     setBusy(true);
     setError('');
     setNotice('');
@@ -175,15 +199,21 @@ export default function App() {
           username: gangUser,
           password: gangPass
         });
+
         setNotice('تمت إضافة العصابة وإنشاء حسابها.');
       } else {
-        const { error: e1 } = await supabase.from('gangs').insert({
-          name: gangName.trim(),
-          leader_name: gangLeader.trim() || null,
-          color: gangColor
-        });
+        const { error: e1 } = await supabase
+          .from('gangs')
+          .insert({
+            name: gangName.trim(),
+            leader_name: gangLeader.trim() || null,
+            color: gangColor
+          });
 
-        if (e1) throw new Error('تعذرت إضافة العصابة.');
+        if (e1) {
+          throw new Error('تعذرت إضافة العصابة.');
+        }
+
         setNotice('تمت إضافة العصابة. افتح إدارتها لإنشاء حسابها.');
       }
 
@@ -191,6 +221,7 @@ export default function App() {
       setGangLeader('');
       setGangUser('');
       setGangPass('');
+
       await loadDashboard();
     } catch (err) {
       setError(err.message || 'تعذرت إضافة العصابة.');
@@ -200,19 +231,24 @@ export default function App() {
   }
 
   const isAdmin = profile?.role === 'admin';
-  const suspended = !isAdmin && (!profile?.gang_id || gang?.status === 'suspended');
+  const suspended = !isAdmin && (
+    !profile?.gang_id || gang?.status === 'suspended'
+  );
 
   if (!isConfigured) {
     return (
       <main className="setup">
         <EntropyEffects />
+
         <div className="panel setup-panel">
           <EntropyLogo />
+
           <p className="eyebrow">GANG ENTROPY</p>
           <h1>بوابة إدارة العصابات</h1>
           <p>الواجهة جاهزة، وباقي ربطها بقاعدة Supabase.</p>
+
           <div className="hint">
-            انسخ ملف <b>.env.example</b> إلى <b>.env</b>، ثم أضف رابط مشروع Supabase ومفتاح anon / publishable.
+            انسخ ملف .env.example إلى .env، ثم أضف رابط مشروع Supabase ومفتاح anon / publishable.
             لا تضع service_role هنا أبداً.
           </div>
         </div>
@@ -224,8 +260,10 @@ export default function App() {
     return (
       <main className="setup">
         <EntropyEffects />
+
         <form className="panel login" onSubmit={signIn}>
           <EntropyLogo />
+
           <p className="eyebrow">GANG ENTROPY</p>
           <h1>تسجيل الدخول</h1>
           <p className="muted">بوابتك الرسمية لإدارة العصابات</p>
@@ -274,6 +312,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <EntropyLogo className="mini-mark" />
+
           <div>
             <b>GANG ENTROPY</b>
             <small>بوابة إدارة العصابات</small>
@@ -282,6 +321,7 @@ export default function App() {
 
         <div className="user">
           <span>{isAdmin ? 'الإدارة' : gang?.name || 'حساب عصابة'}</span>
+
           <button className="ghost" onClick={signOut}>
             <LogOut size={17} /> خروج
           </button>
@@ -291,9 +331,16 @@ export default function App() {
       <section className="welcome">
         <div>
           <p className="eyebrow">CONTROL PANEL</p>
-          <h1>{isAdmin ? 'لوحة تحكم الإدارة' : مرحباً، ${gang?.name || 'بك'}}</h1>
+
+          <h1>
+            {isAdmin
+              ? 'لوحة تحكم الإدارة'
+              : `مرحباً، ${gang?.name || 'بك'}`}
+          </h1>
+
           <p>إدارة منظمة وآمنة ضمن نظام Entropy</p>
         </div>
+
         <button className="ghost" onClick={loadDashboard}>
           <RefreshCw size={16} /> تحديث
         </button>
@@ -306,6 +353,7 @@ export default function App() {
         <section className="panel section">
           <div className="section-title">
             <Users />
+
             <div>
               <h2>العصابات</h2>
               <p>إضافة العصابات وإدارة حساباتها</p>
@@ -320,11 +368,13 @@ export default function App() {
                 placeholder="اسم العصابة الجديدة"
                 required
               />
+
               <input
                 value={gangLeader}
                 onChange={e => setGangLeader(e.target.value)}
                 placeholder="اسم القائد"
               />
+
               <input
                 type="color"
                 value={gangColor}
@@ -341,6 +391,7 @@ export default function App() {
                 onChange={e => setGangUser(e.target.value)}
                 placeholder="اسم مستخدم الحساب (اختياري)"
               />
+
               <input
                 type="password"
                 autoComplete="new-password"
@@ -377,8 +428,10 @@ export default function App() {
       <section className="panel section">
         <div className="section-title">
           <LockKeyhole />
+
           <div>
             <h2>{isAdmin ? 'سجلات جميع العصابات' : 'سجلات العصابة'}</h2>
+
             <p>
               {isAdmin
                 ? 'عرض شامل حسب صلاحيات الإدارة'
@@ -396,8 +449,11 @@ export default function App() {
                 required
               >
                 <option value="">اختر العصابة</option>
+
                 {gangs.map(g => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
                 ))}
               </select>
             )}
@@ -415,6 +471,7 @@ export default function App() {
                 onChange={e => setEntryType(e.target.value)}
                 placeholder="نوع السجل (اختياري)"
               />
+
               <input
                 value={memberName}
                 onChange={e => setMemberName(e.target.value)}
@@ -440,22 +497,33 @@ export default function App() {
             <article className="entry entropy-interactive" key={item.id}>
               <div>
                 <b>{item.title}</b>
+
                 {isAdmin && (
-                  <span className="tag">{item.gangs?.name || 'غير محدد'}</span>
+                  <span className="tag">
+                    {item.gangs?.name || 'غير محدد'}
+                  </span>
                 )}
+
                 {item.entry_type && item.entry_type !== 'عام' && (
                   <span className="tag">{item.entry_type}</span>
                 )}
+
                 {item.member_name && (
                   <span className="tag">{item.member_name}</span>
                 )}
               </div>
+
               <p>{item.details}</p>
-              <small>{new Date(item.created_at).toLocaleString('ar-SA')}</small>
+
+              <small>
+                {new Date(item.created_at).toLocaleString('ar-SA')}
+              </small>
             </article>
           ))}
 
-          {!entries.length && <p className="empty">لا توجد سجلات حتى الآن.</p>}
+          {!entries.length && (
+            <p className="empty">لا توجد سجلات حتى الآن.</p>
+          )}
         </div>
       </section>
 
