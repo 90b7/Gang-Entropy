@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase, isConfigured } from './supabase';
+import EntropyEffects, { EntropyLogo } from './EntropyEffects';
 import {
   Shield,
   Users,
@@ -52,6 +53,8 @@ export default function App() {
   }, [session]);
 
   async function loadDashboard() {
+    if (!supabase || !session) return;
+
     setError('');
 
     const { data: p, error: pe } = await supabase
@@ -61,9 +64,7 @@ export default function App() {
       .single();
 
     if (pe) {
-      setError(
-        `تعذر تحميل ملف الحساب: ${pe.message}`
-      );
+      setError(`تعذر تحميل ملف الحساب: ${pe.message}`);
       return;
     }
 
@@ -186,8 +187,9 @@ export default function App() {
   if (!isConfigured) {
     return (
       <main className="setup">
+        <EntropyEffects />
         <div className="panel setup-panel">
-          <div className="mark"><Swords size={28} /></div>
+          <EntropyLogo />
           <p className="eyebrow">GANG ENTROPY</p>
           <h1>بوابة إدارة العصابات</h1>
           <p>الواجهة جاهزة، وباقي ربطها بقاعدة Supabase.</p>
@@ -204,8 +206,9 @@ export default function App() {
   if (!session) {
     return (
       <main className="setup">
+        <EntropyEffects />
         <form className="panel login" onSubmit={signIn}>
-          <div className="mark"><Shield size={28} /></div>
+          <EntropyLogo />
           <p className="eyebrow">GANG ENTROPY</p>
           <h1>تسجيل الدخول</h1>
           <p className="muted">بوابتك الرسمية لإدارة العصابات</p>
@@ -247,9 +250,11 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      <EntropyEffects />
+
       <header className="topbar">
         <div className="brand">
-          <div className="mini-mark"><Swords size={20} /></div>
+          <EntropyLogo />
           <div>
             <b>GANG ENTROPY</b>
             <small>بوابة إدارة العصابات</small>
@@ -310,7 +315,7 @@ export default function App() {
 
           <div className="gang-grid">
             {gangs.map(g => (
-              <div className="gang-card" key={g.id}>
+              <div className="gang-card entropy-interactive" key={g.id}>
                 <Shield size={18} />
                 <b>{g.name}</b>
               </div>
@@ -356,7 +361,10 @@ export default function App() {
 
         <div className="entries">
           {entries.map(item => (
-            <article className="entry" key={item.id}>
+            <article
+              className="entry entropy-interactive"
+              key={item.id}
+            >
               <div>
                 <b>{item.title}</b>
                 {profile?.role === 'admin' && (
