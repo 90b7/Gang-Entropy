@@ -1,5 +1,5 @@
 
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import "./entropy-effects.css";
 
 export default function EntropyEffects() {
@@ -41,11 +41,7 @@ export default function EntropyEffects() {
 export function EntropyLogo({ className = "" }) {
   return (
     <div className={`entropy-logo ${className}`}>
-      <img
-        src="/images/entropy-logo.png"
-        alt="Gang Entropy"
-      />
+      <img src="/images/entropy-logo.png" alt="Gang Entropy" />
     </div>
   );
 }
-
