@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import { supabase, isConfigured } from './supabase';
 import EntropyEffects, { EntropyLogo } from './EntropyEffects';
@@ -43,8 +44,8 @@ const rankTiers = [
   { id: 'silver', name: 'Silver', min: 2000, colors: ['#f4f6fb', '#b7bfd0', '#7d8599'], note: 'تقدم في المنافسة' },
   { id: 'gold', name: 'Gold', min: 4500, colors: ['#ffe69a', '#e0a91f', '#9a6a07'], note: 'مرتبة متقدمة' },
   { id: 'platinum', name: 'Platinum', min: 6500, colors: ['#d9f4ff', '#7fc3e0', '#3f7f9c'], note: 'مرتبة مميزة' },
-  { id: 'ruby', name: 'Ruby', min: 8500, colors: ['#ffb0c4', '#d62958', '#780d2c'], note: 'مرتبة النخبة' },
-  { id: 'entropy', name: 'Entropy', min: 10000, colors: ['#fff0b0', '#d7ad4e', '#79551b'], note: 'قمة التصنيف' }
+  { id: 'diamond', name: 'Diamond', min: 8500, colors: ['#e6ddff', '#9a86ff', '#5a43c9'], note: 'مرتبة نخبة' },
+  { id: 'master', name: 'Master', min: 10000, colors: ['#ffd0d0', '#ff5a6a', '#a3182b'], note: 'قمة التصنيف' }
 ];
 
 function getRankTier(points = 0) {
@@ -165,12 +166,12 @@ function HomeRankPage({ gang, points = 0, rank = null }) {
           <article className="entropy-glass-card">
             <div className="entropy-card-row">
               <span>التقدم للرتبة التالية</span>
-              <b>{rank?.id === 'entropy' ? 'MAX' : `${Math.max(0, points - (rank?.min || 0)).toLocaleString('en-US')} نقطة`}</b>
+              <b>{rank?.id === 'master' ? 'MAX' : `${Math.max(0, points - (rank?.min || 0)).toLocaleString('en-US')} نقطة`}</b>
             </div>
             <div className="entropy-progress-track">
-              <i style={{ width: `${Math.min(100, rank ? (rank.id === 'entropy' ? 100 : ((points - rank.min) / ((rankTiers[rankTiers.indexOf(rank) + 1]?.min || rank.min + 1) - rank.min)) * 100) : (points / 500) * 100)}%` }} />
+              <i style={{ width: `${Math.min(100, rank ? (rank.id === 'master' ? 100 : ((points - rank.min) / ((rankTiers[rankTiers.indexOf(rank) + 1]?.min || rank.min + 1) - rank.min)) * 100) : (points / 500) * 100)}%` }} />
             </div>
-            <small>{rank?.id === 'entropy' ? 'وصلت إلى أعلى رتبة' : `الرتبة التالية: ${rankTiers[rank ? rankTiers.indexOf(rank) + 1 : 0]?.name || 'Bronze'}`}</small>
+            <small>{rank?.id === 'master' ? 'وصلت إلى أعلى رتبة' : `الرتبة التالية: ${rankTiers[rank ? rankTiers.indexOf(rank) + 1 : 0]?.name || 'Bronze'}`}</small>
           </article>
 
         </div>
@@ -490,135 +491,791 @@ const innerDashboardStyles = `
 .gang-dashboard .entropy-top-heading{align-items:center;margin-bottom:26px;}
 .gang-dashboard .entropy-top-heading h1{margin:5px 0 8px;color:#f4f0e7;font-size:clamp(30px,4vw,46px);font-weight:900;}
 .gang-dashboard .entropy-top-heading>div>p:last-child{margin:0;color:#8e9ab8;}
-.gang-dashboard .entropy-top-heading-mark{width:58px;height:58px;display:grid;place-items:center;border:1px solid rgba(255,212,103,.32);border-radius:16px;background:rgba(224,169,31,.08);color:#ffd467;}
+.gang-dashboard .entropy-top-heading-mark{width:58px;height:58px;display:grid;place-items:center;border:1px solid rgba(255,212,103,.3);border-radius:17px;background:linear-gradient(145deg,rgba(255,212,103,.15),rgba(224,169,31,.035));color:#ffd467;box-shadow:0 0 35px rgba(224,169,31,.08);}
+.gang-dashboard .entropy-top-summary{display:flex;align-items:center;gap:15px;margin:0 0 20px;padding:17px 20px;border:1px solid rgba(255,212,103,.16);border-radius:16px;background:linear-gradient(110deg,rgba(224,169,31,.09),rgba(9,20,48,.68) 50%,rgba(8,13,29,.85));}
+.gang-dashboard .entropy-top-summary-icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:13px;background:rgba(255,212,103,.1);color:#ffd467;}
+.gang-dashboard .entropy-top-summary b{color:#f4e7c8;font-size:15px;}
+.gang-dashboard .entropy-top-summary p{margin:5px 0 0;color:#8e9ab8;font-size:12px;line-height:1.8;}
+.gang-dashboard .entropy-top-count{margin-right:auto;white-space:nowrap;color:#d8bd7b;font-size:12px;}
+.gang-dashboard .entropy-top-board{position:relative;overflow:hidden;padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:20px;background:linear-gradient(155deg,rgba(15,29,65,.84),rgba(5,9,21,.96) 72%);box-shadow:0 22px 70px rgba(0,0,0,.22);}
+.gang-dashboard .entropy-top-board:before{content:'';position:absolute;top:0;right:8%;left:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,212,103,.55),transparent);}
+.gang-dashboard .entropy-top-board-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;}
+.gang-dashboard .entropy-top-board-head h2{margin:5px 0 0;color:#f4f0e7;font-size:23px;}
+.gang-dashboard .entropy-top-live{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid rgba(255,212,103,.16);border-radius:30px;color:#b6a477;font-size:11px;white-space:nowrap;}
+.gang-dashboard .entropy-top-live i,.gang-dashboard .entropy-top-footnote i{width:7px;height:7px;border-radius:50%;background:#d4a83e;box-shadow:0 0 10px rgba(212,168,62,.55);}
+.gang-dashboard .entropy-top-columns,.gang-dashboard .entropy-top-row{display:grid;grid-template-columns:90px minmax(180px,1.8fr) minmax(100px,.8fr) minmax(90px,.65fr) 28px;align-items:center;gap:14px;}
+.gang-dashboard .entropy-top-columns{padding:0 17px 12px;color:#657392;font-size:11px;}
+.gang-dashboard .entropy-top-list{display:grid;gap:9px;}
+.gang-dashboard .entropy-top-row{width:100%;min-height:76px;padding:12px 17px;border:1px solid rgba(255,255,255,.065);border-radius:14px;background:linear-gradient(100deg,rgba(255,255,255,.035),rgba(7,13,29,.55));color:inherit;text-align:right;cursor:pointer;transition:transform .22s,border-color .22s,background .22s,box-shadow .22s;}
+.gang-dashboard .entropy-top-row:hover{transform:translateY(-2px);border-color:rgba(255,212,103,.35);background:linear-gradient(100deg,rgba(224,169,31,.09),rgba(7,13,29,.75));box-shadow:0 12px 30px rgba(0,0,0,.18);}
+.gang-dashboard .entropy-top-row.is-current{border-color:rgba(255,212,103,.27);background:linear-gradient(100deg,rgba(224,169,31,.1),rgba(7,13,29,.68));}
+.gang-dashboard .entropy-top-position{color:#a9b4cc;font-family:'Oxanium',sans-serif;font-size:20px;font-weight:800;text-align:center;}
+.gang-dashboard .entropy-top-gang{display:flex;align-items:center;gap:12px;min-width:0;}
+.gang-dashboard .entropy-top-gang-emblem{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid rgba(255,212,103,.22);border-radius:12px;background:rgba(255,212,103,.07);color:#d9b75f;}
+.gang-dashboard .entropy-top-gang b{display:block;overflow:hidden;color:#f0eadb;font-size:14px;text-overflow:ellipsis;white-space:nowrap;}
+.gang-dashboard .entropy-top-gang small{display:block;margin-top:4px;color:#d5b15f;font-size:10px;}
+.gang-dashboard .entropy-top-tier{color:#8794b1;font-size:12px;}
+.gang-dashboard .entropy-top-points{color:#d7bd7c;font-family:'Oxanium',sans-serif;font-size:17px;text-align:center;}
+.gang-dashboard .entropy-top-open{color:#7483a2;}
+.gang-dashboard .entropy-top-empty{display:flex;min-height:250px;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.gang-dashboard .entropy-top-empty>div{width:66px;height:66px;display:grid;place-items:center;border:1px solid rgba(255,212,103,.2);border-radius:20px;background:rgba(255,212,103,.06);color:#d9b75f;}
+.gang-dashboard .entropy-top-empty h3{margin:18px 0 7px;color:#eee6d5;font-size:18px;}
+.gang-dashboard .entropy-top-empty p{margin:0;color:#8290ad;font-size:13px;}
+.gang-dashboard .entropy-top-footnote{display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding-top:15px;border-top:1px solid rgba(255,255,255,.06);color:#71809e;font-size:10px;}
+.gang-dashboard .entropy-top-footnote span:first-child{display:flex;align-items:center;gap:8px;}
+.gang-dashboard .entropy-top-modal-backdrop{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:20px;background:rgba(0,3,12,.78);backdrop-filter:blur(9px);animation:entropyTopFade .2s ease;}
+.gang-dashboard .entropy-top-modal{position:relative;width:min(470px,100%);padding:34px 28px 26px;border:1px solid rgba(255,212,103,.27);border-radius:22px;background:radial-gradient(90% 55% at 50% 0%,rgba(224,169,31,.13),transparent 75%),linear-gradient(155deg,#101d3c,#060a16 78%);box-shadow:0 30px 100px rgba(0,0,0,.65);text-align:center;animation:entropyTopPop .25s ease;}
+.gang-dashboard .entropy-top-modal-close{position:absolute;top:14px;left:14px;width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.04);color:#b9c4dc;cursor:pointer;}
+.gang-dashboard .entropy-top-modal-emblem{width:76px;height:76px;display:grid;place-items:center;margin:0 auto 18px;border:1px solid rgba(255,212,103,.3);border-radius:22px;background:linear-gradient(145deg,rgba(255,212,103,.16),rgba(224,169,31,.04));color:#f0cc72;box-shadow:0 0 35px rgba(224,169,31,.1);}
+.gang-dashboard .entropy-top-modal h2{margin:8px 0;color:#f5eddb;font-size:27px;}
+.gang-dashboard .entropy-top-modal-subtitle{margin:0;color:#8794b1;font-size:12px;}
+.gang-dashboard .entropy-top-modal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:25px 0 17px;}
+.gang-dashboard .entropy-top-modal-stats div{padding:14px 8px;border:1px solid rgba(255,255,255,.08);border-radius:13px;background:rgba(255,255,255,.035);}
+.gang-dashboard .entropy-top-modal-stats small{display:block;color:#8190ad;font-size:10px;}
+.gang-dashboard .entropy-top-modal-stats b{display:block;margin-top:8px;color:#e8d19a;font-size:16px;}
+.gang-dashboard .entropy-top-modal-note{margin:0 0 20px;color:#8190ad;font-size:11px;line-height:1.9;}
+.gang-dashboard .entropy-top-modal-action{width:100%;padding:12px;border:1px solid rgba(255,212,103,.4);border-radius:11px;background:linear-gradient(110deg,rgba(224,169,31,.2),rgba(224,169,31,.07));color:#f2d68f;font-weight:800;cursor:pointer;}
+@keyframes entropyTopFade{from{opacity:0}to{opacity:1}}
+@keyframes entropyTopPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:850px){.gang-dashboard .entropy-top-columns,.gang-dashboard .entropy-top-row{grid-template-columns:54px minmax(0,1fr) 78px 24px;gap:9px;}.gang-dashboard .entropy-top-columns span:nth-child(3){display:none;}.gang-dashboard .entropy-top-tier{display:none;}}
+@media(max-width:700px){.gang-dashboard .entropy-top-page{min-height:auto;}.gang-dashboard .entropy-top-summary{align-items:flex-start;padding:14px;}.gang-dashboard .entropy-top-count{font-size:10px;}.gang-dashboard .entropy-top-board{padding:16px 12px;}.gang-dashboard .entropy-top-columns{display:none;}.gang-dashboard .entropy-top-row{grid-template-columns:42px minmax(0,1fr) 62px 22px;gap:9px;padding:11px 9px;}.gang-dashboard .entropy-top-points{font-size:14px;}.gang-dashboard .entropy-top-footnote{flex-direction:column;}.gang-dashboard .entropy-top-heading-mark{width:46px;height:46px;}.gang-dashboard .entropy-top-board-head h2{font-size:19px;}}
+@media(prefers-reduced-motion:reduce){.gang-dashboard .entropy-top-modal-backdrop,.gang-dashboard .entropy-top-modal{animation:none!important;}}
+/* إضاءة مؤشر هادئة على مساحة المحتوى فقط، دون تلوين النصوص. */
+.gang-dashboard .gang-content:after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(260px circle at var(--pointer-x,50%) var(--pointer-y,35%),rgba(105,151,255,.075),transparent 72%);transition:background .12s ease;}
+.entropy-rank-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.28));}
+.entropy-tier-gem .entropy-rank-image{width:100%;height:100%;}
+
 `;
 
 export default function App() {
-  const [page, setPage] = useState('home');
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [gang, setGang] = useState({ id: 'entropy-gang', name: 'GANG ENTROPY' });
-  const [gangs, setGangs] = useState([]);
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [gang, setGang] = useState(null);
   const [entries, setEntries] = useState([]);
+  const [gangs, setGangs] = useState([]);
   const [pointTransactions, setPointTransactions] = useState([]);
-  const [points, setPoints] = useState(0);
+  const [pointGangId, setPointGangId] = useState('');
+  const [pointAmount, setPointAmount] = useState('');
+  const [pointReason, setPointReason] = useState('');
+  const [pointAction, setPointAction] = useState('add');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [title, setTitle] = useState('');
+  const [details, setDetails] = useState('');
+  const [gangName, setGangName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [activePage, setActivePage] = useState('home');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [previewRank, setPreviewRank] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [landingNotice, setLandingNotice] = useState('');
 
   useEffect(() => {
-    if (!isConfigured || !supabase) return;
-    let active = true;
+    const content = document.querySelector('.gang-dashboard .gang-content');
+    if (!content) return undefined;
 
-    async function loadData() {
-      try {
-        const [{ data: gangsData }, { data: txData }, { data: entriesData }] = await Promise.all([
-          supabase.from('gangs').select('*'),
-          supabase.from('point_transactions').select('*'),
-          supabase.from('activities').select('*').order('created_at', { ascending: false }).limit(25)
-        ]);
-        if (!active) return;
-        if (Array.isArray(gangsData) && gangsData.length) {
-          setGangs(gangsData);
-          const primaryGang = gangsData.find(item => item.id === gang.id) || gangsData[0];
-          setGang(primaryGang);
-        }
-        if (Array.isArray(txData)) {
-          setPointTransactions(txData);
-          const targetId = (gangsData && gangsData[0]?.id) || gang.id;
-          setPoints(getGangPoints(txData, targetId));
-        }
-        if (Array.isArray(entriesData)) {
-          setEntries(entriesData);
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
+    const moveLight = event => {
+      const rect = content.getBoundingClientRect();
+      content.style.setProperty('--pointer-x', `${event.clientX - rect.left}px`);
+      content.style.setProperty('--pointer-y', `${event.clientY - rect.top}px`);
+    };
+    const clearLight = () => {
+      content.style.setProperty('--pointer-x', '50%');
+      content.style.setProperty('--pointer-y', '35%');
+    };
 
-    loadData();
+    content.addEventListener('pointermove', moveLight);
+    content.addEventListener('pointerleave', clearLight);
     return () => {
-      active = false;
+      content.removeEventListener('pointermove', moveLight);
+      content.removeEventListener('pointerleave', clearLight);
     };
   }, []);
 
-  const currentRank = getRankTier(points);
+  useEffect(() => {
+    if (!supabase) return;
 
-  return (
-    <div className="gang-dashboard" dir="rtl">
-      <style>{innerDashboardStyles}</style>
-      <EntropyEffects />
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+    });
 
-      <div className={`gang-menu-dock ${menuOpen ? 'menu-open' : ''}`}>
-        <button
-          type="button"
-          className="gang-menu-trigger"
-          aria-label="القائمة"
-          onClick={() => setMenuOpen(prev => !prev)}
-        >
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, next) => setSession(next)
+    );
 
-        <aside className="gang-sidebar">
-          <div className="sidebar-brand">
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (session) {
+      loadDashboard();
+    } else {
+      setProfile(null);
+      setGang(null);
+      setEntries([]);
+      setGangs([]);
+      setPointTransactions([]);
+      setActivePage('home');
+      setPreviewRank(false);
+    }
+  }, [session]);
+
+  async function loadDashboard() {
+    if (!supabase || !session) return;
+
+    setError('');
+
+    const { data: p, error: pe } = await supabase
+      .from('profiles')
+      .select('user_id, role, gang_id, gangs(id, name)')
+      .eq('user_id', session.user.id)
+      .single();
+
+    if (pe) {
+      setError(`تعذر تحميل ملف الحساب: ${pe.message}`);
+      return;
+    }
+
+    setProfile(p);
+    setGang(p.gangs);
+
+    if (p.role === 'admin') {
+      const [
+        { data: gs, error: ge },
+        { data: es, error: ee },
+        { data: ps, error: pte }
+      ] = await Promise.all([
+        supabase
+          .from('gangs')
+          .select('id,name,created_at')
+          .order('created_at', { ascending: false }),
+
+        supabase
+          .from('gang_entries')
+          .select('id,title,details,status,created_at,gangs(name)')
+          .order('created_at', { ascending: false }),
+
+        supabase
+          .from('gang_point_transactions')
+          .select('id,gang_id,points_delta,action_type,reason,created_at,created_by,gangs(name)')
+          .order('created_at', { ascending: false })
+      ]);
+
+      if (ge || ee || pte) {
+        setError(`تعذر تحميل بيانات الإدارة: ${(ge || ee || pte).message}`);
+      }
+
+      setGangs(gs || []);
+      setEntries(es || []);
+      setPointTransactions(ps || []);
+      if (!pointGangId && gs?.length) setPointGangId(gs[0].id);
+    } else {
+      const { data: es, error: ee } = await supabase
+        .from('gang_entries')
+        .select('id,title,details,status,created_at')
+        .eq('gang_id', p.gang_id)
+        .order('created_at', { ascending: false });
+
+      if (ee) {
+        setError(`تعذر تحميل بيانات العصابة: ${ee.message}`);
+      }
+
+      setEntries(es || []);
+      const { data: ps, error: pte } = await supabase
+        .from('gang_point_transactions')
+        .select('id,gang_id,points_delta,action_type,reason,created_at')
+        .eq('gang_id', p.gang_id)
+        .order('created_at', { ascending: false });
+      if (pte) setError(`تعذر تحميل نقاط العصابة: ${pte.message}`);
+      setPointTransactions(ps || []);
+
+      // Shared leaderboard: returns only gang names and total points for signed-in users.
+      const { data: leaderboard, error: leaderboardError } = await supabase.rpc('get_gang_leaderboard');
+      if (leaderboardError) {
+        setError(`تعذر تحميل التوب العام: ${leaderboardError.message}`);
+        setGangs([]);
+      } else {
+        setGangs(Array.isArray(leaderboard) ? leaderboard : []);
+      }
+    }
+  }
+
+  async function signIn(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+
+    try {
+      const { data, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password
+        });
+
+      if (loginError) {
+        setError(`خطأ تسجيل الدخول: ${loginError.message}`);
+      } else {
+        console.log('LOGIN SUCCESS:', data.user);
+        // Successful login is confirmed by the authenticated dashboard; no persistent banner.
+        setNotice('');
+      }
+    } catch (err) {
+      setError(`حدث خطأ: ${err.message}`);
+    }
+
+    setBusy(false);
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut();
+  }
+
+  async function addEntry(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+
+    const { error: e1 } = await supabase
+      .from('gang_entries')
+      .insert({ title, details });
+
+    if (e1) {
+      setError(`لم نتمكن من إضافة السجل: ${e1.message}`);
+    } else {
+      setTitle('');
+      setDetails('');
+      setNotice('تمت إضافة السجل.');
+      await loadDashboard();
+    }
+
+    setBusy(false);
+  }
+
+  async function addGang(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+
+    const { error: e1 } = await supabase
+      .from('gangs')
+      .insert({ name: gangName });
+
+    if (e1) {
+      setError(`تعذرت إضافة العصابة: ${e1.message}`);
+    } else {
+      setGangName('');
+      setNotice(
+        'تمت إضافة العصابة. أنشئ حسابها من Supabase Auth ثم اربطه بالعصابة في profiles.'
+      );
+      await loadDashboard();
+    }
+
+    setBusy(false);
+  }
+
+  async function addPointTransaction(e) {
+    e.preventDefault();
+    const amount = Math.floor(Number(pointAmount));
+    if (!pointGangId || !Number.isFinite(amount) || amount <= 0 || !pointReason.trim()) {
+      setError('اختر العصابة وأدخل عدد نقاط صحيحًا وسبب العملية.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    const delta = pointAction === 'add' ? amount : -amount;
+    const currentPoints = getGangPoints(pointTransactions, pointGangId);
+    if (delta < 0 && Math.abs(delta) > currentPoints) {
+      setError(`رصيد العصابة الحالي ${currentPoints.toLocaleString('en-US')} نقطة، لا يمكن خصم مبلغ أكبر منه.`);
+      setBusy(false);
+      return;
+    }
+    const { error: pointError } = await supabase
+      .from('gang_point_transactions')
+      .insert({
+        gang_id: pointGangId,
+        points_delta: delta,
+        action_type: pointAction,
+        reason: pointReason.trim(),
+        created_by: session.user.id
+      });
+    if (pointError) {
+      setError(`تعذرت عملية النقاط: ${pointError.message}`);
+    } else {
+      setPointAmount('');
+      setPointReason('');
+      setNotice(pointAction === 'add' ? 'تمت إضافة النقاط بنجاح.' : pointAction === 'penalty' ? 'تم تسجيل العقوبة وخصم النقاط.' : 'تم خصم النقاط بنجاح.');
+      await loadDashboard();
+    }
+    setBusy(false);
+  }
+
+  const currentGangPoints = getGangPoints(pointTransactions, gang?.id);
+  const currentGangRank = getRankTier(currentGangPoints);
+
+  if (!isConfigured) {
+    return (
+      <main className="setup entropy-theme">
+        <EntropyEffects />
+        <div className="panel setup-panel">
+          <EntropyLogo />
+          <p className="eyebrow">GANG ENTROPY</p>
+          <h1>بوابة إدارة العصابات</h1>
+          <p>الواجهة جاهزة، وباقي ربطها بقاعدة Supabase.</p>
+          <div className="hint">
+            انسخ ملف <b>.env.example</b> إلى <b>.env</b>،
+            ثم أضف رابط مشروع Supabase ومفتاح anon / publishable.
+            لا تضع service_role هنا أبداً.
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!session) {
+    const teamMembers = [
+      { id: 1, role: 'إدارة المشروع', label: 'ENTROPY MANAGEMENT' },
+      { id: 2, role: 'إدارة العصابات', label: 'GANGS MANAGEMENT' },
+      { id: 3, role: 'الإشراف والمتابعة', label: 'SUPERVISION' },
+      { id: 4, role: 'صناعة المحتوى', label: 'CONTENT TEAM' }
+    ];
+
+    return (
+      <main className="entropy-landing" dir="rtl">
+        <style>{`
+          .entropy-landing{position:relative;min-height:100vh;overflow:hidden;background:#07090e;color:#f5f1e8;font-family:inherit;isolation:isolate}
+          .entropy-landing *{box-sizing:border-box}
+          .landing-video{position:absolute;inset:0;width:100%;height:100%;min-height:100vh;object-fit:cover;z-index:-3}
+          .landing-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(3,5,9,.65),rgba(3,5,9,.35) 38%,#080a10 94%),linear-gradient(90deg,rgba(3,5,9,.55),transparent 50%,rgba(3,5,9,.55))}
+          .landing-nav{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(1200px,92%);margin:auto;padding:24px 0}
+          .landing-brand{display:flex;align-items:center;gap:13px;color:#d6b56d;letter-spacing:2px;font-weight:800}
+          .landing-brand small{display:block;color:#c7c0b2;font-size:10px;letter-spacing:3px;margin-top:4px}
+          .landing-nav-actions{display:flex;gap:10px;align-items:center}
+          .landing-btn{border:1px solid rgba(214,181,109,.65);border-radius:5px;padding:12px 22px;background:rgba(7,9,14,.55);color:#e7d3a1;font-weight:700;cursor:pointer;transition:transform .25s,background .25s,box-shadow .25s}
+          .landing-btn:hover{transform:translateY(-3px);background:rgba(214,181,109,.15);box-shadow:0 8px 28px rgba(214,181,109,.16)}
+          .landing-btn.primary{background:linear-gradient(135deg,#c9a65d,#8c6a2e);color:#111;border-color:#d9bd7d}
+          .landing-hero{position:relative;z-index:1;min-height:calc(100vh - 90px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 20px 110px}
+          .landing-kicker{color:#d6b56d;letter-spacing:5px;font-size:11px;font-weight:700;margin:22px 0 12px}
+          .landing-title{font-family:Georgia,serif;font-size:clamp(42px,8vw,88px);letter-spacing:clamp(4px,1.5vw,13px);line-height:1;margin:0;color:#f5e7c6;text-shadow:0 8px 35px #000,0 0 35px rgba(214,181,109,.16)}
+          .landing-subtitle{color:#d2c9b8;letter-spacing:4px;font-size:clamp(10px,1.5vw,14px);margin:22px 0 34px}
+          .landing-divider{width:100px;height:1px;background:linear-gradient(90deg,transparent,#d6b56d,transparent);margin:0 auto 30px}
+          .landing-hero-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+          .landing-scroll{position:absolute;bottom:26px;display:flex;flex-direction:column;align-items:center;gap:9px;color:#c8b98f;font-size:10px;letter-spacing:3px;animation:landingFloat 2.8s ease-in-out infinite}
+          .landing-scroll span{font-size:20px}
+          .landing-team{position:relative;z-index:1;padding:90px 5vw 100px;background:linear-gradient(180deg,#080a10,#0c1018 45%,#07090e)}
+          .landing-section-head{text-align:center;margin:0 auto 48px;max-width:700px}
+          .landing-section-head p{color:#d6b56d;font-size:11px;letter-spacing:4px;margin:0 0 12px}
+          .landing-section-head h2{font-size:clamp(27px,4vw,42px);margin:0;color:#f1e7d1}
+          .landing-section-head span{display:block;width:76px;height:2px;background:#b8944e;margin:20px auto}
+          .landing-section-head small{color:#a8a39a;font-size:14px}
+          .landing-team-grid{width:min(1100px,100%);margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+          .landing-person{position:relative;overflow:hidden;min-height:270px;padding:24px 18px;border:1px solid rgba(214,181,109,.2);border-radius:9px;background:linear-gradient(150deg,rgba(28,33,43,.94),rgba(10,13,20,.96));text-align:center;animation:landingFloat 6s ease-in-out infinite;transition:transform .3s,border-color .3s,box-shadow .3s}
+          .landing-person:nth-child(2){animation-delay:-1.5s}.landing-person:nth-child(3){animation-delay:-3s}.landing-person:nth-child(4){animation-delay:-4.5s}
+          .landing-person:hover{transform:translateY(-10px) scale(1.025);border-color:rgba(214,181,109,.75);box-shadow:0 18px 45px rgba(0,0,0,.35),0 0 25px rgba(214,181,109,.1);animation-play-state:paused}
+          .landing-avatar{width:116px;height:116px;border-radius:50%;margin:4px auto 22px;display:grid;place-items:center;border:1px solid rgba(214,181,109,.55);background:radial-gradient(circle at 50% 30%,#42404a,#171a22 62%,#0a0c12);box-shadow:0 0 0 7px rgba(214,181,109,.045),0 12px 30px #000;color:#d6b56d;font-family:Georgia,serif;font-size:29px}
+          .landing-person h3{font-size:18px;margin:0 0 8px;color:#f0e5ce}.landing-person p{font-size:12px;letter-spacing:2px;color:#c3a66c;margin:0}
+          .landing-footer{border-top:1px solid rgba(214,181,109,.12);padding:24px;text-align:center;color:#888477;font-size:11px;letter-spacing:2px;background:#07090e}
+          .landing-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(7px)}
+          .landing-login-card{position:relative;width:min(440px,100%);padding:34px 30px;border:1px solid rgba(214,181,109,.48);border-radius:10px;background:linear-gradient(145deg,rgba(20,24,32,.97),rgba(7,9,14,.98));box-shadow:0 25px 90px #000}
+          .landing-login-card .login-logo{display:flex;justify-content:center;margin-bottom:12px}.landing-login-card h2{text-align:center;color:#f0e5ce;margin:8px 0}.landing-login-card .muted{text-align:center;color:#aaa397;margin:0 0 18px}
+          .landing-login-card label{display:block;color:#d5c7a8;font-size:13px;margin:14px 0}.landing-login-card input{display:block;width:100%;margin-top:8px;padding:13px;border:1px solid rgba(214,181,109,.25);border-radius:5px;background:#0b0e15;color:#fff;outline:none}.landing-login-card input:focus{border-color:#c6a45e;box-shadow:0 0 0 3px rgba(198,164,94,.1)}
+          .landing-login-card .gold-button{width:100%;margin-top:10px}.landing-login-card small{display:block;text-align:center;color:#aaa397;margin-top:16px;line-height:1.7}.landing-close{position:absolute;left:14px;top:12px;border:0;background:transparent;color:#d6b56d;font-size:25px;cursor:pointer}
+          .landing-notice{position:fixed;z-index:30;bottom:24px;left:50%;transform:translateX(-50%);background:#171b24;border:1px solid #b8944e;color:#f0dfb8;padding:13px 20px;border-radius:6px;box-shadow:0 10px 35px #000;max-width:90%;text-align:center}
+          @keyframes landingFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
+          @media(max-width:850px){.landing-team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+          @media(max-width:520px){.landing-nav{align-items:flex-start}.landing-brand{font-size:12px}.landing-nav-actions{gap:6px}.landing-btn{padding:10px 12px;font-size:12px}.landing-team{padding:65px 5vw}.landing-team-grid{gap:12px}.landing-person{min-height:230px;padding:18px 10px}.landing-avatar{width:90px;height:90px}.landing-person h3{font-size:15px}}
+          @media(prefers-reduced-motion:reduce){.landing-person,.landing-scroll{animation:none}.landing-btn,.landing-person{transition:none}}
+        `}</style>
+
+        <video className="landing-video" autoPlay muted loop playsInline preload="auto" aria-hidden="true">
+          <source src="/videos/login-bg.mp4" type="video/mp4" />
+        </video>
+        <div className="landing-shade" />
+
+        <nav className="landing-nav">
+          <div className="landing-brand">
             <EntropyLogo />
-            <span className="sidebar-label">ENTROPY</span>
+            <div>GANG ENTROPY<small>THE WORLD OF ENTROPY</small></div>
           </div>
+          <div className="landing-nav-actions">
+            <button className="landing-btn" onClick={() => setLoginOpen(true)}>تسجيل الدخول</button>
+            <button className="landing-btn primary" onClick={() => setLandingNotice('إنشاء الحسابات متاح عن طريق إدارة Entropy فقط.')}>إنشاء حساب</button>
+          </div>
+        </nav>
 
-          <nav className="gang-nav">
-            {menuItems.map(item => {
-              const Icon = item.icon;
-              const active = page === item.id;
-              return (
+        <section className="landing-hero">
+          <div className="landing-kicker">WELCOME TO THE FRONTIER</div>
+          <h1 className="landing-title">GANG ENTROPY</h1>
+          <p className="landing-subtitle">A NEW ERA. A NEW LEGACY.</p>
+          <div className="landing-divider" />
+          <div className="landing-hero-actions">
+            <button className="landing-btn primary" onClick={() => setLoginOpen(true)}>دخول البوابة</button>
+            <button className="landing-btn" onClick={() => document.getElementById('entropy-team')?.scrollIntoView({ behavior: 'smooth' })}>القائمون على العمل</button>
+          </div>
+          <div className="landing-scroll"><span>⌄</span> SCROLL TO DISCOVER</div>
+        </section>
+
+        <section className="landing-team" id="entropy-team">
+          <div className="landing-section-head">
+            <p>THE PEOPLE BEHIND ENTROPY</p>
+            <h2>القائمون على العمل</h2>
+            <span />
+            <small>فريق يقف خلف التجربة، ويصنع تفاصيل هذا العالم.</small>
+          </div>
+          <div className="landing-team-grid">
+            {teamMembers.map(member => (
+              <article className="landing-person" key={member.id}>
+                <div className="landing-avatar">GE</div>
+                <h3>{member.role}</h3>
+                <p>{member.label}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <footer className="landing-footer">GANG ENTROPY · BUILT ON LEGACY</footer>
+
+        {loginOpen && (
+          <div className="landing-modal" onMouseDown={e => { if (e.target === e.currentTarget) setLoginOpen(false); }}>
+            <form className="landing-login-card" onSubmit={signIn}>
+              <button type="button" className="landing-close" aria-label="إغلاق" onClick={() => setLoginOpen(false)}>×</button>
+              <div className="login-logo"><EntropyLogo /></div>
+              <p className="eyebrow" style={{ textAlign: 'center' }}>GANG ENTROPY</p>
+              <h2>تسجيل الدخول</h2>
+              <p className="muted">اختر طريقك إلى عالم Entropy</p>
+              <div className="gold-line" />
+              <label>البريد الإلكتروني
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="username" />
+              </label>
+              <label>كلمة المرور
+                <input type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" />
+              </label>
+              {error && <div className="error">{error}</div>}
+              {notice && <div className="notice">{notice}</div>}
+              <button className="gold-button" disabled={busy}>{busy ? 'جارٍ الدخول...' : 'دخول البوابة'}</button>
+              <small>الحسابات ينشئها مدير النظام، ولا يوجد تسجيل عام.</small>
+            </form>
+          </div>
+        )}
+
+        {landingNotice && <div className="landing-notice" role="status">{landingNotice}<button onClick={() => setLandingNotice('')} style={{ marginRight: 14, background: 'none', border: 0, color: '#d6b56d', cursor: 'pointer' }}>×</button></div>}
+      </main>
+    );
+  }
+
+  if (profile?.role !== 'admin' || previewRank) {
+    return (
+      <main className="gang-dashboard entropy-theme">
+        <style>{innerDashboardStyles}</style>
+        <EntropyEffects />
+
+        <div
+          className={`gang-menu-dock ${menuOpen ? 'menu-open' : ''}`}
+          onMouseEnter={() => setMenuOpen(true)}
+          onMouseLeave={() => setMenuOpen(false)}
+        >
+          <button
+            type="button"
+            className="gang-menu-trigger"
+            aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(value => !value)}
+          >
+            {menuOpen ? <X size={25} /> : <Menu size={25} />}
+          </button>
+
+          <aside className="gang-sidebar" aria-label="قائمة التنقل">
+            <div className="sidebar-brand">
+              <EntropyLogo />
+              <div>
+                <b>GANG ENTROPY</b>
+                <small>RANKED SYSTEM</small>
+              </div>
+            </div>
+
+            <div className="sidebar-label">القوائم</div>
+
+            <nav className="gang-nav">
+              {menuItems.map(item => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`gang-nav-item ${activePage === item.id ? 'active' : ''}`}
+                    onClick={() => { setActivePage(item.id); setMenuOpen(false); }}
+                  >
+                    <Icon size={19} />
+                    <span>{item.label}</span>
+                    <ChevronLeft className="nav-arrow" size={16} />
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="sidebar-bottom">
+              <div className="sidebar-gang">
+                <div className="sidebar-gang-mark"><Shield size={20} /></div>
+                <div>
+                  <small>{profile?.role === 'admin' ? 'وضع المعاينة' : 'العصابة الحالية'}</small>
+                  <b>{gang?.name || (profile?.role === 'admin' ? 'معاينة الإدارة' : 'حساب عصابة')}</b>
+                </div>
+              </div>
+
+              {profile?.role === 'admin' ? (
                 <button
-                  key={item.id}
-                  type="button"
-                  className={`gang-nav-item ${active ? 'active' : ''}`}
-                  onClick={() => {
-                    setPage(item.id);
-                    setMenuOpen(false);
-                  }}
+                  className="sidebar-logout"
+                  onClick={() => { setPreviewRank(false); setActivePage('home'); setMenuOpen(false); }}
                 >
-                  <Icon size={18} />
-                  <span className="sidebar-label">{item.label}</span>
-                  <ChevronLeft size={16} className="nav-arrow" />
+                  <ArrowRight size={17} /> العودة للإدارة
                 </button>
-              );
-            })}
-          </nav>
-
-          <div className="sidebar-bottom">
-            <button
-              type="button"
-              className="gang-nav-item"
-              onClick={async () => {
-                if (isConfigured && supabase?.auth?.signOut) {
-                  await supabase.auth.signOut();
-                }
-              }}
-            >
-              <LogOut size={18} />
-              <span className="sidebar-label">تسجيل الخروج</span>
-            </button>
-          </div>
-        </aside>
-      </div>
-
-      <main className="gang-content">
-        <div className="gang-content-top">
-          <div className="entropy-corner-brand">
-            <EntropyLogo className="entropy-corner-logo" />
-          </div>
-          <h2>{pageTitles[page] || 'الرئيسية'}</h2>
+              ) : (
+                <button className="sidebar-logout" onClick={signOut}>
+                  <LogOut size={17} /> تسجيل الخروج
+                </button>
+              )}
+            </div>
+          </aside>
         </div>
 
-        <GangRankPage
-          page={page}
-          gang={gang}
-          gangs={gangs}
-          entries={entries}
-          points={points}
-          rank={currentRank}
-          pointTransactions={pointTransactions}
-          onNavigate={setPage}
-        />
+        <section className="gang-content">
+          <div className="entropy-corner-brand" aria-label="Entropy">
+            <EntropyLogo className="entropy-corner-logo" />
+          </div>
+
+          {profile?.role === 'admin' && (
+            <div className="preview-banner">
+              <Eye size={17} />
+              أنت الآن في وضع معاينة واجهة العصابات
+            </div>
+          )}
+
+          <header className="gang-content-top">
+            <div>
+              <p className="eyebrow">ENTROPY RANKED</p>
+              <h1>{pageTitles[activePage]}</h1>
+            </div>
+
+            <div className="preview-actions">
+              {profile?.role === 'admin' && (
+                <button
+                  className="gold-button"
+                  onClick={() => {
+                    setPreviewRank(false);
+                    setActivePage('home');
+                  }}
+                >
+                  <ArrowRight size={17} />
+                  العودة للإدارة
+                </button>
+              )}
+
+              <button className="ghost" onClick={loadDashboard}>
+                <RefreshCw size={16} />
+                تحديث
+              </button>
+            </div>
+          </header>
+
+          {error && <div className="error wide">{error}</div>}
+          {notice && <div className="notice">{notice}</div>}
+
+          <GangRankPage
+            page={activePage}
+            gang={gang}
+            gangs={gangs}
+            entries={entries}
+            points={currentGangPoints}
+            rank={currentGangRank}
+            pointTransactions={pointTransactions}
+            onNavigate={setActivePage}
+          />
+
+          <footer>
+            GANG ENTROPY <span>نظام إدارة العصابات</span>
+          </footer>
+        </section>
       </main>
-    </div>
+    );
+  }
+
+  return (
+    <main className="app-shell entropy-theme">
+      <EntropyEffects />
+
+      <header className="topbar">
+        <div className="brand">
+          <EntropyLogo className="header-logo" />
+          <div>
+            <b>GANG ENTROPY</b>
+            <small>بوابة إدارة العصابات</small>
+          </div>
+        </div>
+
+        <div className="user">
+          <span>الإدارة</span>
+          <button className="ghost" onClick={signOut}>
+            <LogOut size={17} /> خروج
+          </button>
+        </div>
+      </header>
+
+      <section className="welcome">
+        <div>
+          <p className="eyebrow">CONTROL PANEL</p>
+          <h1>لوحة تحكم الإدارة</h1>
+          <p>إدارة منظمة وآمنة ضمن نظام Entropy</p>
+        </div>
+
+        <button className="ghost" onClick={loadDashboard}>
+          <RefreshCw size={16} /> تحديث
+        </button>
+      </section>
+
+      <button
+        className="gold-button"
+        onClick={() => {
+          setActivePage('home');
+          setPreviewRank(true);
+        }}
+        style={{ marginBottom: '20px' }}
+      >
+        <Eye size={18} />
+        معاينة واجهة الرانك
+      </button>
+
+      {error && <div className="error wide">{error}</div>}
+      {notice && <div className="notice">{notice}</div>}
+
+      <section className="panel section">
+        <div className="section-title">
+          <Users />
+          <div>
+            <h2>العصابات</h2>
+            <p>إضافة العصابات وإدارة حساباتها</p>
+          </div>
+        </div>
+
+        <form className="inline-form" onSubmit={addGang}>
+          <input
+            value={gangName}
+            onChange={e => setGangName(e.target.value)}
+            placeholder="اسم العصابة الجديدة"
+            required
+          />
+          <button className="gold-button" disabled={busy}>
+            <Plus size={17} /> إضافة عصابة
+          </button>
+        </form>
+
+        <div className="gang-grid">
+          {gangs.map(g => (
+            <div className="gang-card entropy-interactive" key={g.id}>
+              <Shield size={18} />
+              <b>{g.name}</b>
+              <span>{getGangPoints(pointTransactions, g.id).toLocaleString('en-US')} نقطة</span>
+              <small>{getRankTier(getGangPoints(pointTransactions, g.id))?.name || 'بدون رتبة'}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel section points-management">
+        <div className="section-title">
+          <Trophy />
+          <div>
+            <h2>إدارة نقاط العصابات</h2>
+            <p>إضافة نقاط أو خصمها أو تسجيل عقوبة، مع حفظ سبب كل عملية في السجل.</p>
+          </div>
+        </div>
+
+        <form className="entry-form" onSubmit={addPointTransaction}>
+          <select value={pointGangId} onChange={e => setPointGangId(e.target.value)} required>
+            <option value="">اختر العصابة</option>
+            {gangs.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+          <select value={pointAction} onChange={e => setPointAction(e.target.value)}>
+            <option value="add">إضافة نقاط</option>
+            <option value="deduct">خصم نقاط</option>
+            <option value="penalty">عقوبة وخصم نقاط</option>
+          </select>
+          <input type="number" min="1" step="1" value={pointAmount} onChange={e => setPointAmount(e.target.value)} placeholder="عدد النقاط" required />
+          <textarea value={pointReason} onChange={e => setPointReason(e.target.value)} placeholder="سبب الإضافة أو الخصم أو تفاصيل العقوبة" rows="2" required />
+          <button className="gold-button" disabled={busy || !gangs.length}>
+            <Plus size={17} /> تنفيذ العملية
+          </button>
+        </form>
+
+        <div className="entries">
+          {pointTransactions.slice(0, 30).map(item => (
+            <article className="entry entropy-interactive" key={item.id}>
+              <div>
+                <b>{item.gangs?.name || gangs.find(g => g.id === item.gang_id)?.name || 'العصابة'}</b>
+                <span className="tag">{item.action_type === 'add' ? 'إضافة' : item.action_type === 'penalty' ? 'عقوبة' : 'خصم'}</span>
+              </div>
+              <p>{item.reason}</p>
+              <small>{item.points_delta > 0 ? '+' : ''}{Number(item.points_delta).toLocaleString('en-US')} نقطة · {new Date(item.created_at).toLocaleString('ar-SA')}</small>
+            </article>
+          ))}
+          {!pointTransactions.length && <p className="empty">لا توجد حركات نقاط حتى الآن.</p>}
+        </div>
+      </section>
+
+      <section className="panel section">
+        <div className="section-title">
+          <LockKeyhole />
+          <div>
+            <h2>سجلات جميع العصابات</h2>
+            <p>عرض شامل حسب صلاحيات الإدارة</p>
+          </div>
+        </div>
+
+        <form className="entry-form" onSubmit={addEntry}>
+          <input
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="عنوان السجل"
+            required
+          />
+          <textarea
+            value={details}
+            onChange={e => setDetails(e.target.value)}
+            placeholder="التفاصيل..."
+            rows="3"
+          />
+          <button className="gold-button" disabled={busy}>
+            <Plus size={17} /> إضافة سجل
+          </button>
+        </form>
+
+        <div className="entries">
+          {entries.map(item => (
+            <article className="entry entropy-interactive" key={item.id}>
+              <div>
+                <b>{item.title}</b>
+                <span className="tag">
+                  {item.gangs?.name || 'غير محدد'}
+                </span>
+              </div>
+              <p>{item.details}</p>
+              <small>
+                {new Date(item.created_at).toLocaleString('ar-SA')}
+              </small>
+            </article>
+          ))}
+
+          {!entries.length && <p className="empty">لا توجد سجلات حتى الآن.</p>}
+        </div>
+      </section>
+
+      <footer>
+        GANG ENTROPY <span>نظام إدارة العصابات</span>
+      </footer>
+    </main>
   );
 }
