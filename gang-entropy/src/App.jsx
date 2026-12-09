@@ -18,7 +18,9 @@ import {
   Target,
   Medal,
   Eye,
-  ArrowRight
+  ArrowRight,
+  Menu,
+  X
 } from 'lucide-react';
 
 const menuItems = [
@@ -64,15 +66,28 @@ function RankEmblem({ colors, index = 0, className = '' }) {
   );
 }
 
-function HomeRankPage({ gang, onOpenRanks }) {
+function HomeRankPage({ gang }) {
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  const handleMove = event => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setTilt({
+      x: ((event.clientY - rect.top) / rect.height - 0.5) * -20,
+      y: ((event.clientX - rect.left) / rect.width - 0.5) * 26
+    });
+  };
+
   return (
     <div className="entropy-inner-page entropy-home-page">
-      <div className="entropy-scene-bg" aria-hidden="true"><div className="entropy-grid-floor" /></div>
+      <div className="entropy-scene-bg" aria-hidden="true">
+        <div className="entropy-grid-floor" />
+      </div>
+
       <header className="entropy-page-heading">
         <div>
           <p className="entropy-kicker">ENTROPY RANKING SYSTEM</p>
           <h1>{gang?.name || 'عصابتك'}</h1>
-          <p>رانك العصابة ومكانتها في عالم Entropy</p>
+          <p>رانك العصابة الحالي</p>
         </div>
         <span className="entropy-season-chip">GANG PROFILE</span>
       </header>
@@ -82,8 +97,9 @@ function HomeRankPage({ gang, onOpenRanks }) {
           <article className="entropy-glass-card">
             <span>ترتيب العصابة</span>
             <strong className="entropy-stat-number">—</strong>
-            <small>سيظهر بعد ربط بيانات التصنيف</small>
+            <small>بانتظار ربط بيانات الترتيب</small>
           </article>
+
           <article className="entropy-glass-card">
             <span>النقاط الحالية</span>
             <strong className="entropy-stat-number">—</strong>
@@ -91,11 +107,22 @@ function HomeRankPage({ gang, onOpenRanks }) {
           </article>
         </div>
 
-        <div className="entropy-emblem-stage">
+        <div
+          className="entropy-emblem-stage"
+          onPointerMove={handleMove}
+          onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+        >
           <div className="entropy-emblem-halo" />
           <div className="entropy-emblem-ring entropy-ring-one" />
           <div className="entropy-emblem-ring entropy-ring-two" />
-          <div className="entropy-emblem-logo"><EntropyLogo /></div>
+          <div
+            className="entropy-rank-emblem"
+            style={{
+              transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`
+            }}
+          >
+            <RankEmblem colors={rankTiers[2].colors} index={2} />
+          </div>
           <div className="entropy-emblem-ground" />
           <span className="entropy-emblem-caption">ENTROPY</span>
         </div>
@@ -104,19 +131,26 @@ function HomeRankPage({ gang, onOpenRanks }) {
           <article className="entropy-glass-card entropy-current-rank">
             <span>الرتبة الحالية</span>
             <strong>—</strong>
-            <small>لم يتم ربط نظام الرتب بقاعدة البيانات بعد</small>
+            <small>بانتظار ربط بيانات الرانك</small>
           </article>
+
           <article className="entropy-glass-card">
-            <div className="entropy-card-row"><span>التقدم للرتبة التالية</span><b>—</b></div>
-            <div className="entropy-progress-track"><i /></div>
-            <small>سيظهر التقدم عند توفر النقاط والحدود المعتمدة</small>
+            <div className="entropy-card-row">
+              <span>التقدم للرتبة التالية</span>
+              <b>—</b>
+            </div>
+            <div className="entropy-progress-track">
+              <i />
+            </div>
+            <small>سيظهر التقدم بعد ربط النقاط</small>
           </article>
-          <button className="entropy-text-link" onClick={onOpenRanks}>
-            استعراض جميع التصنيفات <ChevronLeft size={16} />
-          </button>
+
         </div>
       </div>
-      <p className="entropy-data-note">تعرض هذه الصفحة بيانات العصابة المرتبطة بالحساب الحالي فقط.</p>
+
+      <p className="entropy-data-note">
+        تعرض هذه الصفحة بيانات العصابة المرتبطة بالحساب الحالي فقط.
+      </p>
     </div>
   );
 }
@@ -178,7 +212,7 @@ function RanksPage() {
 }
 
 function GangRankPage({ page, gang, entries, onNavigate }) {
-  if (page === 'home') return <HomeRankPage gang={gang} onOpenRanks={() => onNavigate('ranks')} />;
+  if (page === 'home') return <HomeRankPage gang={gang} />;
   if (page === 'ranks') return <RanksPage />;
   if (page === 'members') {
     return <div className="entropy-inner-page"><div className="entropy-empty-state"><Users size={38} /><h2>الأعضاء</h2><p>صفحة الأعضاء مستقلة، وسيتم ربطها ببيانات أعضاء العصابة دون تغيير نظام الحسابات الحالي.</p></div></div>;
@@ -266,7 +300,33 @@ const innerDashboardStyles = `
 @keyframes entropyBreathe{50%{transform:scale(1.07);opacity:.75;}}
 @media(max-width:1000px){.entropy-rank-layout{grid-template-columns:1fr;gap:15px}.entropy-emblem-stage{order:-1;max-width:360px;max-height:340px}.entropy-stat-column{display:grid;grid-template-columns:1fr 1fr}.entropy-text-link{grid-column:1/-1}.entropy-rank-rail-wrap{min-height:390px}}
 @media(max-width:700px){.gang-dashboard .gang-sidebar{inset:auto 0 0 0;width:100%;height:auto;min-height:66px;z-index:30;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-left:0;border-top:1px solid rgba(255,255,255,.09);}.gang-dashboard .sidebar-brand,.gang-dashboard .sidebar-label,.gang-dashboard .sidebar-bottom{display:none;}.gang-dashboard .gang-nav{display:flex;flex-direction:row;justify-content:space-around;gap:2px;}.gang-dashboard .gang-nav-item{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:7px 3px;font-size:10px;white-space:nowrap;}.gang-dashboard .gang-nav-item .nav-arrow{display:none;}.gang-dashboard .gang-content{margin-right:0!important;padding:20px 15px 90px!important;}.gang-dashboard .gang-content-top{align-items:flex-start;gap:10px;}.gang-dashboard .preview-actions{flex-wrap:wrap;justify-content:flex-end;}.entropy-page-heading{align-items:flex-start;}.entropy-season-chip{font-size:9px;padding:7px 9px;}.entropy-stat-column{grid-template-columns:1fr 1fr;}.entropy-glass-card{padding:14px;}.entropy-stat-number{font-size:34px;}.entropy-rank-rail{padding:38px 28px;}.entropy-tier-card{flex-basis:76vw;}.entropy-rail-arrow{display:none;}}
-@media(prefers-reduced-motion:reduce){.entropy-emblem-halo,.entropy-emblem-ring,.entropy-emblem-logo{animation:none!important;transition:none!important;}}
+.entropy-rank-emblem{position:relative;z-index:2;width:43%;transform-style:preserve-3d;transition:transform .2s ease-out;filter:drop-shadow(0 0 28px rgba(255,190,50,.5));animation:entropyFloat 6s ease-in-out infinite;}
+.entropy-rank-emblem svg{display:block;width:100%;height:auto;}
+@media(prefers-reduced-motion:reduce){.entropy-emblem-halo,.entropy-emblem-ring,.entropy-emblem-logo,.entropy-rank-emblem{animation:none!important;transition:none!important;}}
+
+/* القائمة الجانبية المنبثقة من أعلى اليمين */
+.gang-dashboard .gang-menu-dock{position:fixed;top:22px;right:22px;z-index:60;width:54px;height:54px;}
+.gang-dashboard .gang-menu-trigger{position:relative;z-index:2;width:54px;height:54px;display:grid;place-items:center;border:1px solid rgba(255,212,103,.38);border-radius:14px;background:rgba(7,13,30,.88);color:#ffd467;backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.3);cursor:pointer;transition:background .2s,border-color .2s,transform .2s;}
+.gang-dashboard .gang-menu-trigger:hover{background:rgba(224,169,31,.16);border-color:#ffd467;transform:translateY(-2px);}
+.gang-dashboard .gang-sidebar{position:absolute;top:0;right:0;width:292px;min-height:min(650px,calc(100vh - 44px));display:flex;flex-direction:column;padding:24px 18px 18px;border:1px solid rgba(255,212,103,.2);border-radius:18px;background:linear-gradient(200deg,rgba(11,23,54,.98),rgba(6,10,24,.98) 65%,rgba(4,6,12,.99));box-shadow:0 24px 75px rgba(0,0,0,.55);backdrop-filter:blur(18px);opacity:0;visibility:hidden;pointer-events:none;transform:translateX(calc(100% + 30px));transition:transform .28s ease,opacity .22s ease,visibility .22s;}
+.gang-dashboard .gang-menu-dock:hover .gang-sidebar,.gang-dashboard .gang-menu-dock:focus-within .gang-sidebar,.gang-dashboard .gang-menu-dock.menu-open .gang-sidebar{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);}
+.gang-dashboard .gang-sidebar .sidebar-brand{padding:4px 8px 25px;}
+.gang-dashboard .gang-sidebar .gang-nav{display:flex;flex-direction:column;gap:7px;flex:1;}
+.gang-dashboard .gang-sidebar .gang-nav-item{width:100%;display:flex;align-items:center;gap:13px;text-align:right;}
+.gang-dashboard .gang-sidebar .sidebar-bottom{margin-top:20px;}
+.gang-dashboard .gang-content{margin-right:0!important;width:100%;padding:34px clamp(22px,5vw,76px) 30px!important;}
+.gang-dashboard .gang-content-top{padding-right:66px;}
+@media(max-width:700px){
+ .gang-dashboard .gang-menu-dock{top:12px;right:12px;width:48px;height:48px;}
+ .gang-dashboard .gang-menu-trigger{width:48px;height:48px;border-radius:12px;}
+ .gang-dashboard .gang-sidebar{position:absolute;top:0;right:0;width:min(292px,calc(100vw - 24px));min-height:min(620px,calc(100vh - 24px));padding:20px 14px 14px;}
+ .gang-dashboard .gang-sidebar .sidebar-brand,.gang-dashboard .gang-sidebar .sidebar-label,.gang-dashboard .gang-sidebar .sidebar-bottom{display:flex;}
+ .gang-dashboard .gang-sidebar .gang-nav{display:flex;flex-direction:column;gap:6px;}
+ .gang-dashboard .gang-sidebar .gang-nav-item{flex:none;display:flex;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px;font-size:14px;}
+ .gang-dashboard .gang-sidebar .gang-nav-item .nav-arrow{display:block;}
+ .gang-dashboard .gang-content{margin:0!important;padding:78px 16px 28px!important;}
+ .gang-dashboard .gang-content-top{padding-right:0;align-items:flex-start;}
+}
 `;
 
 export default function App() {
@@ -284,6 +344,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [activePage, setActivePage] = useState('home');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [previewRank, setPreviewRank] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [landingNotice, setLandingNotice] = useState('');
@@ -602,67 +663,74 @@ export default function App() {
         <style>{innerDashboardStyles}</style>
         <EntropyEffects />
 
-        <aside className="gang-sidebar">
-          <div className="sidebar-brand">
-            <EntropyLogo />
-            <div>
-              <b>GANG ENTROPY</b>
-              <small>RANKED SYSTEM</small>
-            </div>
-          </div>
+        <div
+          className={`gang-menu-dock ${menuOpen ? 'menu-open' : ''}`}
+          onMouseEnter={() => setMenuOpen(true)}
+          onMouseLeave={() => setMenuOpen(false)}
+        >
+          <button
+            type="button"
+            className="gang-menu-trigger"
+            aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(value => !value)}
+          >
+            {menuOpen ? <X size={25} /> : <Menu size={25} />}
+          </button>
 
-          <div className="sidebar-label">القائمة الرئيسية</div>
-
-          <nav className="gang-nav">
-            {menuItems.map(item => {
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.id}
-                  className={`gang-nav-item ${activePage === item.id ? 'active' : ''}`}
-                  onClick={() => setActivePage(item.id)}
-                >
-                  <Icon size={19} />
-                  <span>{item.label}</span>
-                  <ChevronLeft className="nav-arrow" size={16} />
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="sidebar-bottom">
-            <div className="sidebar-gang">
-              <div className="sidebar-gang-mark">
-                <Shield size={20} />
-              </div>
+          <aside className="gang-sidebar" aria-label="قائمة التنقل">
+            <div className="sidebar-brand">
+              <EntropyLogo />
               <div>
-                <small>
-                  {profile?.role === 'admin' ? 'وضع المعاينة' : 'العصابة الحالية'}
-                </small>
-                <b>{gang?.name || (profile?.role === 'admin' ? 'معاينة الإدارة' : 'حساب عصابة')}</b>
+                <b>GANG ENTROPY</b>
+                <small>RANKED SYSTEM</small>
               </div>
             </div>
 
-            {profile?.role === 'admin' ? (
-              <button
-                className="sidebar-logout"
-                onClick={() => {
-                  setPreviewRank(false);
-                  setActivePage('home');
-                }}
-              >
-                <ArrowRight size={17} />
-                العودة للإدارة
-              </button>
-            ) : (
-              <button className="sidebar-logout" onClick={signOut}>
-                <LogOut size={17} />
-                تسجيل الخروج
-              </button>
-            )}
-          </div>
-        </aside>
+            <div className="sidebar-label">القوائم</div>
+
+            <nav className="gang-nav">
+              {menuItems.map(item => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`gang-nav-item ${activePage === item.id ? 'active' : ''}`}
+                    onClick={() => { setActivePage(item.id); setMenuOpen(false); }}
+                  >
+                    <Icon size={19} />
+                    <span>{item.label}</span>
+                    <ChevronLeft className="nav-arrow" size={16} />
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="sidebar-bottom">
+              <div className="sidebar-gang">
+                <div className="sidebar-gang-mark"><Shield size={20} /></div>
+                <div>
+                  <small>{profile?.role === 'admin' ? 'وضع المعاينة' : 'العصابة الحالية'}</small>
+                  <b>{gang?.name || (profile?.role === 'admin' ? 'معاينة الإدارة' : 'حساب عصابة')}</b>
+                </div>
+              </div>
+
+              {profile?.role === 'admin' ? (
+                <button
+                  className="sidebar-logout"
+                  onClick={() => { setPreviewRank(false); setActivePage('home'); setMenuOpen(false); }}
+                >
+                  <ArrowRight size={17} /> العودة للإدارة
+                </button>
+              ) : (
+                <button className="sidebar-logout" onClick={signOut}>
+                  <LogOut size={17} /> تسجيل الخروج
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
 
         <section className="gang-content">
           {profile?.role === 'admin' && (
