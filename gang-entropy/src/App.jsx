@@ -198,6 +198,8 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [activePage, setActivePage] = useState('myrank');
   const [previewRank, setPreviewRank] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [landingNotice, setLandingNotice] = useState('');
 
   useEffect(() => {
     if (!supabase) return;
@@ -377,97 +379,132 @@ export default function App() {
   }
 
   if (!session) {
+    const teamMembers = [
+      { id: 1, role: 'إدارة المشروع', label: 'ENTROPY MANAGEMENT' },
+      { id: 2, role: 'إدارة العصابات', label: 'GANGS MANAGEMENT' },
+      { id: 3, role: 'الإشراف والمتابعة', label: 'SUPERVISION' },
+      { id: 4, role: 'صناعة المحتوى', label: 'CONTENT TEAM' }
+    ];
+
     return (
-      <main
-        className="setup entropy-theme"
-        style={{
-          position: 'relative',
-          minHeight: '100vh',
-          overflow: 'hidden',
-          isolation: 'isolate',
-          background: 'transparent'
-        }}
-      >
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            zIndex: 0,
-            pointerEvents: 'none'
-          }}
-        >
+      <main className="entropy-landing" dir="rtl">
+        <style>{`
+          .entropy-landing{position:relative;min-height:100vh;overflow:hidden;background:#07090e;color:#f5f1e8;font-family:inherit;isolation:isolate}
+          .entropy-landing *{box-sizing:border-box}
+          .landing-video{position:absolute;inset:0;width:100%;height:100%;min-height:100vh;object-fit:cover;z-index:-3}
+          .landing-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(3,5,9,.65),rgba(3,5,9,.35) 38%,#080a10 94%),linear-gradient(90deg,rgba(3,5,9,.55),transparent 50%,rgba(3,5,9,.55))}
+          .landing-nav{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(1200px,92%);margin:auto;padding:24px 0}
+          .landing-brand{display:flex;align-items:center;gap:13px;color:#d6b56d;letter-spacing:2px;font-weight:800}
+          .landing-brand small{display:block;color:#c7c0b2;font-size:10px;letter-spacing:3px;margin-top:4px}
+          .landing-nav-actions{display:flex;gap:10px;align-items:center}
+          .landing-btn{border:1px solid rgba(214,181,109,.65);border-radius:5px;padding:12px 22px;background:rgba(7,9,14,.55);color:#e7d3a1;font-weight:700;cursor:pointer;transition:transform .25s,background .25s,box-shadow .25s}
+          .landing-btn:hover{transform:translateY(-3px);background:rgba(214,181,109,.15);box-shadow:0 8px 28px rgba(214,181,109,.16)}
+          .landing-btn.primary{background:linear-gradient(135deg,#c9a65d,#8c6a2e);color:#111;border-color:#d9bd7d}
+          .landing-hero{position:relative;z-index:1;min-height:calc(100vh - 90px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 20px 110px}
+          .landing-kicker{color:#d6b56d;letter-spacing:5px;font-size:11px;font-weight:700;margin:22px 0 12px}
+          .landing-title{font-family:Georgia,serif;font-size:clamp(42px,8vw,88px);letter-spacing:clamp(4px,1.5vw,13px);line-height:1;margin:0;color:#f5e7c6;text-shadow:0 8px 35px #000,0 0 35px rgba(214,181,109,.16)}
+          .landing-subtitle{color:#d2c9b8;letter-spacing:4px;font-size:clamp(10px,1.5vw,14px);margin:22px 0 34px}
+          .landing-divider{width:100px;height:1px;background:linear-gradient(90deg,transparent,#d6b56d,transparent);margin:0 auto 30px}
+          .landing-hero-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+          .landing-scroll{position:absolute;bottom:26px;display:flex;flex-direction:column;align-items:center;gap:9px;color:#c8b98f;font-size:10px;letter-spacing:3px;animation:landingFloat 2.8s ease-in-out infinite}
+          .landing-scroll span{font-size:20px}
+          .landing-team{position:relative;z-index:1;padding:90px 5vw 100px;background:linear-gradient(180deg,#080a10,#0c1018 45%,#07090e)}
+          .landing-section-head{text-align:center;margin:0 auto 48px;max-width:700px}
+          .landing-section-head p{color:#d6b56d;font-size:11px;letter-spacing:4px;margin:0 0 12px}
+          .landing-section-head h2{font-size:clamp(27px,4vw,42px);margin:0;color:#f1e7d1}
+          .landing-section-head span{display:block;width:76px;height:2px;background:#b8944e;margin:20px auto}
+          .landing-section-head small{color:#a8a39a;font-size:14px}
+          .landing-team-grid{width:min(1100px,100%);margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+          .landing-person{position:relative;overflow:hidden;min-height:270px;padding:24px 18px;border:1px solid rgba(214,181,109,.2);border-radius:9px;background:linear-gradient(150deg,rgba(28,33,43,.94),rgba(10,13,20,.96));text-align:center;animation:landingFloat 6s ease-in-out infinite;transition:transform .3s,border-color .3s,box-shadow .3s}
+          .landing-person:nth-child(2){animation-delay:-1.5s}.landing-person:nth-child(3){animation-delay:-3s}.landing-person:nth-child(4){animation-delay:-4.5s}
+          .landing-person:hover{transform:translateY(-10px) scale(1.025);border-color:rgba(214,181,109,.75);box-shadow:0 18px 45px rgba(0,0,0,.35),0 0 25px rgba(214,181,109,.1);animation-play-state:paused}
+          .landing-avatar{width:116px;height:116px;border-radius:50%;margin:4px auto 22px;display:grid;place-items:center;border:1px solid rgba(214,181,109,.55);background:radial-gradient(circle at 50% 30%,#42404a,#171a22 62%,#0a0c12);box-shadow:0 0 0 7px rgba(214,181,109,.045),0 12px 30px #000;color:#d6b56d;font-family:Georgia,serif;font-size:29px}
+          .landing-person h3{font-size:18px;margin:0 0 8px;color:#f0e5ce}.landing-person p{font-size:12px;letter-spacing:2px;color:#c3a66c;margin:0}
+          .landing-footer{border-top:1px solid rgba(214,181,109,.12);padding:24px;text-align:center;color:#888477;font-size:11px;letter-spacing:2px;background:#07090e}
+          .landing-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(7px)}
+          .landing-login-card{position:relative;width:min(440px,100%);padding:34px 30px;border:1px solid rgba(214,181,109,.48);border-radius:10px;background:linear-gradient(145deg,rgba(20,24,32,.97),rgba(7,9,14,.98));box-shadow:0 25px 90px #000}
+          .landing-login-card .login-logo{display:flex;justify-content:center;margin-bottom:12px}.landing-login-card h2{text-align:center;color:#f0e5ce;margin:8px 0}.landing-login-card .muted{text-align:center;color:#aaa397;margin:0 0 18px}
+          .landing-login-card label{display:block;color:#d5c7a8;font-size:13px;margin:14px 0}.landing-login-card input{display:block;width:100%;margin-top:8px;padding:13px;border:1px solid rgba(214,181,109,.25);border-radius:5px;background:#0b0e15;color:#fff;outline:none}.landing-login-card input:focus{border-color:#c6a45e;box-shadow:0 0 0 3px rgba(198,164,94,.1)}
+          .landing-login-card .gold-button{width:100%;margin-top:10px}.landing-login-card small{display:block;text-align:center;color:#aaa397;margin-top:16px;line-height:1.7}.landing-close{position:absolute;left:14px;top:12px;border:0;background:transparent;color:#d6b56d;font-size:25px;cursor:pointer}
+          .landing-notice{position:fixed;z-index:30;bottom:24px;left:50%;transform:translateX(-50%);background:#171b24;border:1px solid #b8944e;color:#f0dfb8;padding:13px 20px;border-radius:6px;box-shadow:0 10px 35px #000;max-width:90%;text-align:center}
+          @keyframes landingFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
+          @media(max-width:850px){.landing-team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+          @media(max-width:520px){.landing-nav{align-items:flex-start}.landing-brand{font-size:12px}.landing-nav-actions{gap:6px}.landing-btn{padding:10px 12px;font-size:12px}.landing-team{padding:65px 5vw}.landing-team-grid{gap:12px}.landing-person{min-height:230px;padding:18px 10px}.landing-avatar{width:90px;height:90px}.landing-person h3{font-size:15px}}
+          @media(prefers-reduced-motion:reduce){.landing-person,.landing-scroll{animation:none}.landing-btn,.landing-person{transition:none}}
+        `}</style>
+
+        <video className="landing-video" autoPlay muted loop playsInline preload="auto" aria-hidden="true">
           <source src="/videos/login-bg.mp4" type="video/mp4" />
         </video>
+        <div className="landing-shade" />
 
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(90deg, rgba(0,0,0,.82), rgba(0,0,0,.48), rgba(0,0,0,.78))',
-            zIndex: 1,
-            pointerEvents: 'none'
-          }}
-        />
-
-        <div style={{ position: 'relative', zIndex: 2, width: '100%' }}>
-          <EntropyEffects />
-        </div>
-
-        <form
-          className="panel login"
-          onSubmit={signIn}
-          style={{ position: 'relative', zIndex: 3 }}
-        >
-          <div className="login-logo">
+        <nav className="landing-nav">
+          <div className="landing-brand">
             <EntropyLogo />
+            <div>GANG ENTROPY<small>THE WORLD OF ENTROPY</small></div>
           </div>
-          <p className="eyebrow">GANG ENTROPY</p>
-          <h1>تسجيل الدخول</h1>
-          <p className="muted">بوابتك الرسمية لإدارة العصابات</p>
-          <div className="gold-line" />
+          <div className="landing-nav-actions">
+            <button className="landing-btn" onClick={() => setLoginOpen(true)}>تسجيل الدخول</button>
+            <button className="landing-btn primary" onClick={() => setLandingNotice('إنشاء الحسابات متاح عن طريق إدارة Entropy فقط.')}>إنشاء حساب</button>
+          </div>
+        </nav>
 
-          <label>
-            البريد الإلكتروني
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              required
-            />
-          </label>
+        <section className="landing-hero">
+          <div className="landing-kicker">WELCOME TO THE FRONTIER</div>
+          <h1 className="landing-title">GANG ENTROPY</h1>
+          <p className="landing-subtitle">A NEW ERA. A NEW LEGACY.</p>
+          <div className="landing-divider" />
+          <div className="landing-hero-actions">
+            <button className="landing-btn primary" onClick={() => setLoginOpen(true)}>دخول البوابة</button>
+            <button className="landing-btn" onClick={() => document.getElementById('entropy-team')?.scrollIntoView({ behavior: 'smooth' })}>القائمون على العمل</button>
+          </div>
+          <div className="landing-scroll"><span>⌄</span> SCROLL TO DISCOVER</div>
+        </section>
 
-          <label>
-            كلمة المرور
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              required
-            />
-          </label>
+        <section className="landing-team" id="entropy-team">
+          <div className="landing-section-head">
+            <p>THE PEOPLE BEHIND ENTROPY</p>
+            <h2>القائمون على العمل</h2>
+            <span />
+            <small>فريق يقف خلف التجربة، ويصنع تفاصيل هذا العالم.</small>
+          </div>
+          <div className="landing-team-grid">
+            {teamMembers.map(member => (
+              <article className="landing-person" key={member.id}>
+                <div className="landing-avatar">GE</div>
+                <h3>{member.role}</h3>
+                <p>{member.label}</p>
+              </article>
+            ))}
+          </div>
+        </section>
 
-          {error && <div className="error">{error}</div>}
-          {notice && <div className="notice">{notice}</div>}
+        <footer className="landing-footer">GANG ENTROPY · BUILT ON LEGACY</footer>
 
-          <button className="gold-button" disabled={busy}>
-            {busy ? 'جارٍ الدخول...' : 'دخول البوابة'}
-          </button>
+        {loginOpen && (
+          <div className="landing-modal" onMouseDown={e => { if (e.target === e.currentTarget) setLoginOpen(false); }}>
+            <form className="landing-login-card" onSubmit={signIn}>
+              <button type="button" className="landing-close" aria-label="إغلاق" onClick={() => setLoginOpen(false)}>×</button>
+              <div className="login-logo"><EntropyLogo /></div>
+              <p className="eyebrow" style={{ textAlign: 'center' }}>GANG ENTROPY</p>
+              <h2>تسجيل الدخول</h2>
+              <p className="muted">اختر طريقك إلى عالم Entropy</p>
+              <div className="gold-line" />
+              <label>البريد الإلكتروني
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="username" />
+              </label>
+              <label>كلمة المرور
+                <input type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" />
+              </label>
+              {error && <div className="error">{error}</div>}
+              {notice && <div className="notice">{notice}</div>}
+              <button className="gold-button" disabled={busy}>{busy ? 'جارٍ الدخول...' : 'دخول البوابة'}</button>
+              <small>الحسابات ينشئها مدير النظام، ولا يوجد تسجيل عام.</small>
+            </form>
+          </div>
+        )}
 
-          <small>
-            الحسابات ينشئها مدير النظام، ولا يوجد تسجيل عام.
-          </small>
-        </form>
+        {landingNotice && <div className="landing-notice" role="status">{landingNotice}<button onClick={() => setLandingNotice('')} style={{ marginRight: 14, background: 'none', border: 0, color: '#d6b56d', cursor: 'pointer' }}>×</button></div>}
       </main>
     );
   }
