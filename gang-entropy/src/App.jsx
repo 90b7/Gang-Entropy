@@ -76,6 +76,22 @@ function RankEmblem({ colors, index = 0, className = '' }) {
   );
 }
 
+function RankVisual({ rank, index = 0, className = '' }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  if (!rank) return <RankEmblem colors={rankTiers[0].colors} index={index} className={className} />;
+  const imagePath = `/images/ranks/${rank.id}.png`;
+  return imageFailed ? (
+    <RankEmblem colors={rank.colors} index={index} className={className} />
+  ) : (
+    <img
+      className={`entropy-rank-image ${className}`}
+      src={imagePath}
+      alt={`رتبة ${rank.name}`}
+      onError={() => setImageFailed(true)}
+    />
+  );
+}
+
 function HomeRankPage({ gang, points = 0, rank = null }) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
@@ -96,7 +112,11 @@ function HomeRankPage({ gang, points = 0, rank = null }) {
       <header className="entropy-page-heading entropy-identity-heading">
         <div className="entropy-identity-content">
           <p className="entropy-kicker">ENTROPY • SEASON III</p>
-          <h1 className="entropy-gang-name">GANG ENTROPY</h1>
+          <h1 className="entropy-gang-name" aria-label="GANG ENTROPY">
+            {Array.from('GANG ENTROPY').map((letter, index) => (
+              <span className="entropy-gang-letter" key={`${letter}-${index}`}>{letter === ' ' ? '\u00a0' : letter}</span>
+            ))}
+          </h1>
           <p className="entropy-identity-tagline">{gang?.name || 'YOUR GANG'} • YOUR RANK • YOUR LEGACY</p>
         </div>
       </header>
@@ -130,7 +150,7 @@ function HomeRankPage({ gang, points = 0, rank = null }) {
               transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`
             }}
           >
-            <RankEmblem colors={(rank || rankTiers[0]).colors} index={rank ? rankTiers.indexOf(rank) : 0} />
+            <RankVisual rank={rank || rankTiers[0]} index={rank ? rankTiers.indexOf(rank) : 0} />
           </div>
           <div className="entropy-emblem-ground" />
           <span className="entropy-emblem-caption">ENTROPY</span>
@@ -205,7 +225,7 @@ function RanksPage() {
         >
           {rankTiers.map((rank, index) => (
             <article className={`entropy-tier-card ${index === 0 ? 'tier-first' : ''}`} key={rank.id}>
-              <div className="entropy-tier-gem"><RankEmblem colors={rank.colors} index={index} /></div>
+              <div className="entropy-tier-gem"><RankVisual rank={rank} index={index} /></div>
               <h2>{rank.name}</h2>
               <p className="entropy-tier-subtitle">{rank.min.toLocaleString('en-US')} نقطة</p>
               <div className="entropy-tier-divider" />
@@ -378,8 +398,8 @@ const innerDashboardStyles = `
 .entropy-identity-content{width:100%;display:flex;flex-direction:column;align-items:center;gap:7px;}
 .entropy-identity-heading .entropy-kicker{margin:0;color:#d7ad4e;letter-spacing:3px;font-size:11px;}
 .entropy-gang-name{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:clamp(2px,.45vw,7px);margin:0;color:#f4e5bf;font:800 clamp(30px,4.2vw,52px) 'Oxanium','Tajawal',sans-serif;letter-spacing:clamp(1px,.25vw,4px);text-shadow:0 0 24px rgba(215,173,78,.2);direction:ltr;}
-.entropy-gang-letter{display:inline-block;transform:translateY(0) rotateX(0);transform-origin:50% 70%;transition:transform .28s cubic-bezier(.2,.8,.2,1),color .28s ease,text-shadow .28s ease;transition-delay:calc(var(--letter-index)*12ms);cursor:default;}
-.entropy-gang-letter:hover{transform:translateY(-9px) rotateX(18deg) scale(1.12);color:#ffda83;text-shadow:0 0 12px rgba(255,212,103,.7),0 0 28px rgba(255,212,103,.35);}
+.entropy-gang-letter{display:inline-block;transform:scale(1);transform-origin:50% 70%;transition:transform .22s cubic-bezier(.2,.8,.2,1);cursor:default;}
+.entropy-gang-letter:hover{transform:scale(1.18);}
 .entropy-identity-tagline{margin:0;color:#8794ad;font:600 10px 'Oxanium','Tajawal',sans-serif;letter-spacing:2.5px;}
 .entropy-page-heading h1{font-size:clamp(25px,3vw,36px);font-weight:800;color:#f4f0e7;margin:2px 0 5px;}
 .entropy-page-heading p:not(.entropy-kicker){color:#8e9ab8;font-size:14px;}
@@ -435,7 +455,7 @@ const innerDashboardStyles = `
 @media(max-width:1000px){.entropy-rank-layout{grid-template-columns:1fr;gap:15px}.entropy-emblem-stage{order:-1;max-width:360px;max-height:340px}.entropy-stat-column{display:grid;grid-template-columns:1fr 1fr}.entropy-text-link{grid-column:1/-1}.entropy-rank-rail-wrap{min-height:390px}}
 @media(max-width:700px){.gang-dashboard .entropy-corner-brand{top:16px;left:16px;right:auto;direction:ltr;gap:8px;}.gang-dashboard .entropy-corner-logo{width:34px;height:34px;flex-basis:34px;}.gang-dashboard .gang-sidebar{inset:auto 0 0 0;width:100%;height:auto;min-height:66px;z-index:30;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-left:0;border-top:1px solid rgba(255,255,255,.09);}.gang-dashboard .sidebar-brand,.gang-dashboard .sidebar-label,.gang-dashboard .sidebar-bottom{display:none;}.gang-dashboard .gang-nav{display:flex;flex-direction:row;justify-content:space-around;gap:2px;}.gang-dashboard .gang-nav-item{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:7px 3px;font-size:10px;white-space:nowrap;}.gang-dashboard .gang-nav-item .nav-arrow{display:none;}.gang-dashboard .gang-content{margin-right:0!important;padding:20px 15px 90px!important;}.gang-dashboard .gang-content-top{align-items:flex-start;gap:10px;}.gang-dashboard .preview-actions{flex-wrap:wrap;justify-content:flex-end;}.entropy-page-heading{align-items:flex-start;}.entropy-season-chip{font-size:9px;padding:7px 9px;}.entropy-stat-column{grid-template-columns:1fr 1fr;}.entropy-glass-card{padding:14px;}.entropy-stat-number{font-size:34px;}.entropy-rank-rail{padding:38px 28px;}.entropy-tier-card{flex-basis:76vw;}.entropy-rail-arrow{display:none;}}
 .entropy-rank-emblem{position:relative;z-index:2;width:43%;transform-style:preserve-3d;transition:transform .2s ease-out;filter:drop-shadow(0 0 28px rgba(255,190,50,.5));animation:entropyFloat 6s ease-in-out infinite;}
-.entropy-rank-emblem svg{display:block;width:100%;height:auto;}
+.entropy-rank-emblem svg,.entropy-rank-emblem .entropy-rank-image{display:block;width:100%;height:auto;}
 @media(prefers-reduced-motion:reduce){.entropy-emblem-halo,.entropy-emblem-ring,.entropy-emblem-logo,.entropy-rank-emblem{animation:none!important;transition:none!important;}}
 
 /* القائمة الجانبية المنبثقة من أعلى اليمين */
@@ -520,8 +540,10 @@ const innerDashboardStyles = `
 @media(max-width:850px){.gang-dashboard .entropy-top-columns,.gang-dashboard .entropy-top-row{grid-template-columns:54px minmax(0,1fr) 78px 24px;gap:9px;}.gang-dashboard .entropy-top-columns span:nth-child(3){display:none;}.gang-dashboard .entropy-top-tier{display:none;}}
 @media(max-width:700px){.gang-dashboard .entropy-top-page{min-height:auto;}.gang-dashboard .entropy-top-summary{align-items:flex-start;padding:14px;}.gang-dashboard .entropy-top-count{font-size:10px;}.gang-dashboard .entropy-top-board{padding:16px 12px;}.gang-dashboard .entropy-top-columns{display:none;}.gang-dashboard .entropy-top-row{grid-template-columns:42px minmax(0,1fr) 62px 22px;gap:9px;padding:11px 9px;}.gang-dashboard .entropy-top-points{font-size:14px;}.gang-dashboard .entropy-top-footnote{flex-direction:column;}.gang-dashboard .entropy-top-heading-mark{width:46px;height:46px;}.gang-dashboard .entropy-top-board-head h2{font-size:19px;}}
 @media(prefers-reduced-motion:reduce){.gang-dashboard .entropy-top-modal-backdrop,.gang-dashboard .entropy-top-modal{animation:none!important;}}
-/* استجابة حرفية: يضيء الحرف الموجود مباشرة تحت مؤشر الماوس فقط. */
-::highlight(entropy-hover-char){color:#fff0b8;background:rgba(255,212,103,.18);text-shadow:0 0 10px rgba(255,212,103,.9),0 0 22px rgba(255,212,103,.45);}
+/* إضاءة مؤشر هادئة على مساحة المحتوى فقط، دون تلوين النصوص. */
+.gang-dashboard .gang-content:after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(260px circle at var(--pointer-x,50%) var(--pointer-y,35%),rgba(105,151,255,.075),transparent 72%);transition:background .12s ease;}
+.entropy-rank-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.28));}
+.entropy-tier-gem .entropy-rank-image{width:100%;height:100%;}
 
 `;
 
@@ -551,36 +573,24 @@ export default function App() {
   const [landingNotice, setLandingNotice] = useState('');
 
   useEffect(() => {
-    if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') return undefined;
+    const content = document.querySelector('.gang-dashboard .gang-content');
+    if (!content) return undefined;
 
-    const move = event => {
-      const position = document.caretPositionFromPoint
-        ? document.caretPositionFromPoint(event.clientX, event.clientY)
-        : null;
-      const range = position
-        ? (() => { const r = document.createRange(); r.setStart(position.offsetNode, position.offset); r.collapse(true); return r; })()
-        : document.caretRangeFromPoint?.(event.clientX, event.clientY);
-      const node = range?.startContainer;
-      const offset = range?.startOffset ?? 0;
-      if (!node || node.nodeType !== Node.TEXT_NODE || !document.body.contains(node) || offset >= node.textContent.length) {
-        CSS.highlights.delete('entropy-hover-char');
-        return;
-      }
-      const charRange = document.createRange();
-      charRange.setStart(node, offset);
-      charRange.setEnd(node, offset + 1);
-      CSS.highlights.set('entropy-hover-char', new Highlight(charRange));
+    const moveLight = event => {
+      const rect = content.getBoundingClientRect();
+      content.style.setProperty('--pointer-x', `${event.clientX - rect.left}px`);
+      content.style.setProperty('--pointer-y', `${event.clientY - rect.top}px`);
     };
-    const clear = () => CSS.highlights.delete('entropy-hover-char');
-    const pointerOut = event => { if (!event.relatedTarget) clear(); };
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerout', pointerOut);
-    window.addEventListener('blur', clear);
+    const clearLight = () => {
+      content.style.setProperty('--pointer-x', '50%');
+      content.style.setProperty('--pointer-y', '35%');
+    };
+
+    content.addEventListener('pointermove', moveLight);
+    content.addEventListener('pointerleave', clearLight);
     return () => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerout', pointerOut);
-      window.removeEventListener('blur', clear);
-      clear();
+      content.removeEventListener('pointermove', moveLight);
+      content.removeEventListener('pointerleave', clearLight);
     };
   }, []);
 
