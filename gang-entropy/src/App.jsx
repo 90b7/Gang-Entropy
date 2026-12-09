@@ -1250,9 +1250,7 @@ export default function App() {
             </article>
           ))}
 
-          {!entries.length && 
-            <p className="empty">لا توجد سجلات حتى الآن.</p>
-          )}
+          {!entries.length && <p className="empty">لا توجد سجلات حتى الآن.</p>}
         </div>
       </section>
 
