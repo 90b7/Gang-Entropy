@@ -83,13 +83,18 @@ function HomeRankPage({ gang }) {
         <div className="entropy-grid-floor" />
       </div>
 
-      <header className="entropy-page-heading">
-        <div>
-          <p className="entropy-kicker">ENTROPY RANKING SYSTEM</p>
-          <h1>{gang?.name || 'عصابتك'}</h1>
-          <p>رانك العصابة الحالي</p>
+      <header className="entropy-page-heading entropy-identity-heading">
+        <div className="entropy-identity-content">
+          <p className="entropy-kicker">ENTROPY • SEASON III</p>
+          <h1 className="entropy-gang-name" aria-label={gang?.name || 'Gang'}>
+            {[...(gang?.name || 'GANG')].map((letter, index) => (
+              <span className="entropy-gang-letter" key={`${letter}-${index}`} style={{ '--letter-index': index }}>
+                {letter === ' ' ? ' ' : letter}
+              </span>
+            ))}
+          </h1>
+          <p className="entropy-identity-tagline">YOUR RANK • YOUR LEGACY</p>
         </div>
-        <span className="entropy-season-chip">GANG PROFILE</span>
       </header>
 
       <div className="entropy-rank-layout">
@@ -247,6 +252,13 @@ const innerDashboardStyles = `
 .entropy-scene-bg{position:absolute;inset:-25px -30px 0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(16,40,92,.5),transparent 62%);}
 .entropy-grid-floor{position:absolute;left:-30%;right:-30%;bottom:-36%;height:75%;transform:perspective(500px) rotateX(62deg);background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(closest-side,#000,transparent 85%);}
 .entropy-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;}
+.entropy-identity-heading{justify-content:center;text-align:center;margin:0 auto 26px;padding:18px 12px 22px;}
+.entropy-identity-content{width:100%;display:flex;flex-direction:column;align-items:center;gap:7px;}
+.entropy-identity-heading .entropy-kicker{margin:0;color:#d7ad4e;letter-spacing:3px;font-size:11px;}
+.entropy-gang-name{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:clamp(2px,.45vw,7px);margin:0;color:#f4e5bf;font:800 clamp(30px,4.2vw,52px) 'Oxanium','Tajawal',sans-serif;letter-spacing:clamp(1px,.25vw,4px);text-shadow:0 0 24px rgba(215,173,78,.2);direction:ltr;}
+.entropy-gang-letter{display:inline-block;transform:translateY(0) rotateX(0);transform-origin:50% 70%;transition:transform .28s cubic-bezier(.2,.8,.2,1),color .28s ease,text-shadow .28s ease;transition-delay:calc(var(--letter-index)*12ms);cursor:default;}
+.entropy-gang-letter:hover{transform:translateY(-9px) rotateX(18deg) scale(1.12);color:#ffda83;text-shadow:0 0 12px rgba(255,212,103,.7),0 0 28px rgba(255,212,103,.35);}
+.entropy-identity-tagline{margin:0;color:#8794ad;font:600 10px 'Oxanium','Tajawal',sans-serif;letter-spacing:2.5px;}
 .entropy-page-heading h1{font-size:clamp(25px,3vw,36px);font-weight:800;color:#f4f0e7;margin:2px 0 5px;}
 .entropy-page-heading p:not(.entropy-kicker){color:#8e9ab8;font-size:14px;}
 .entropy-kicker{color:#d7ad4e;font:700 11px 'Oxanium','Tajawal',sans-serif;letter-spacing:2px;margin-bottom:8px;}
