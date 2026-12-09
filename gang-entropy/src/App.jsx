@@ -285,7 +285,7 @@ function TopPage({ gangs = [], gang }) {
                   key={item.id || item.name || index}
                   onClick={() => setSelectedGang(item)}
                 >
-                  <span className="entropy-top-position">—</span>
+                  <span className="entropy-top-position">{String(index + 1).padStart(2, '0')}</span>
                   <span className="entropy-top-gang">
                     <span className="entropy-top-gang-emblem"><Shield size={19} /></span>
                     <span>
@@ -383,9 +383,9 @@ const innerDashboardStyles = `
 .gang-dashboard .gang-nav-item:hover{background:rgba(255,255,255,.045);color:#e9ebf2;transform:translateX(-3px);}
 .gang-dashboard .gang-nav-item.active{color:#ffd467;background:linear-gradient(270deg,rgba(224,169,31,.16),transparent);box-shadow:inset -3px 0 #ffd467;}
 .gang-dashboard .gang-content{position:relative;isolation:isolate;background:radial-gradient(70% 60% at 50% 42%,#10285c 0%,#091433 38%,#04060c 78%);}
-.gang-dashboard .entropy-corner-brand{position:absolute;top:24px;left:clamp(22px,4vw,58px);right:auto;direction:ltr;z-index:5;display:flex;flex-direction:row;align-items:center;gap:11px;pointer-events:none;}
-.gang-dashboard .entropy-corner-logo{width:42px;height:42px;flex:0 0 42px;filter:drop-shadow(0 0 12px rgba(215,173,78,.22));}
-.gang-dashboard .entropy-corner-brand-text{display:flex;flex-direction:column;gap:3px;line-height:1.05;text-align:left;direction:ltr;}
+.gang-dashboard .entropy-corner-brand{position:absolute;top:22px;left:clamp(22px,4vw,58px);right:auto;direction:ltr;z-index:5;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:max-content;max-width:calc(100% - 110px);pointer-events:none;white-space:nowrap;}
+.gang-dashboard .entropy-corner-logo{display:block;width:44px;height:44px;min-width:44px;flex:0 0 44px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(215,173,78,.22));}
+.gang-dashboard .entropy-corner-brand-text{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:126px;line-height:1.1;text-align:left;direction:ltr;white-space:nowrap;}
 .gang-dashboard .entropy-corner-brand-text b{color:#f1d38e;font:800 13px 'Oxanium','Tajawal',sans-serif;letter-spacing:2px;}
 .gang-dashboard .entropy-corner-brand-text span{color:#8995ad;font:700 9px 'Oxanium','Tajawal',sans-serif;letter-spacing:1.5px;}
 .gang-dashboard .gang-content:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(to bottom,transparent,#000 30%,transparent 100%);}
@@ -454,7 +454,7 @@ const innerDashboardStyles = `
 @keyframes entropyFloat{50%{transform:translateY(-11px) rotateY(5deg);}}
 @keyframes entropyBreathe{50%{transform:scale(1.07);opacity:.75;}}
 @media(max-width:1000px){.entropy-rank-layout{grid-template-columns:1fr;gap:15px}.entropy-emblem-stage{order:-1;max-width:360px;max-height:340px}.entropy-stat-column{display:grid;grid-template-columns:1fr 1fr}.entropy-text-link{grid-column:1/-1}.entropy-rank-rail-wrap{min-height:390px}}
-@media(max-width:700px){.gang-dashboard .entropy-corner-brand{top:16px;left:16px;right:auto;direction:ltr;gap:8px;}.gang-dashboard .entropy-corner-logo{width:34px;height:34px;flex-basis:34px;}.gang-dashboard .entropy-corner-brand-text b{font-size:11px;}.gang-dashboard .entropy-corner-brand-text span{font-size:8px;}.gang-dashboard .gang-sidebar{inset:auto 0 0 0;width:100%;height:auto;min-height:66px;z-index:30;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-left:0;border-top:1px solid rgba(255,255,255,.09);}.gang-dashboard .sidebar-brand,.gang-dashboard .sidebar-label,.gang-dashboard .sidebar-bottom{display:none;}.gang-dashboard .gang-nav{display:flex;flex-direction:row;justify-content:space-around;gap:2px;}.gang-dashboard .gang-nav-item{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:7px 3px;font-size:10px;white-space:nowrap;}.gang-dashboard .gang-nav-item .nav-arrow{display:none;}.gang-dashboard .gang-content{margin-right:0!important;padding:20px 15px 90px!important;}.gang-dashboard .gang-content-top{align-items:flex-start;gap:10px;}.gang-dashboard .preview-actions{flex-wrap:wrap;justify-content:flex-end;}.entropy-page-heading{align-items:flex-start;}.entropy-season-chip{font-size:9px;padding:7px 9px;}.entropy-stat-column{grid-template-columns:1fr 1fr;}.entropy-glass-card{padding:14px;}.entropy-stat-number{font-size:34px;}.entropy-rank-rail{padding:38px 28px;}.entropy-tier-card{flex-basis:76vw;}.entropy-rail-arrow{display:none;}}
+@media(max-width:700px){.gang-dashboard .entropy-corner-brand{top:14px;left:16px;right:auto;direction:ltr;gap:8px;max-width:calc(100% - 92px);}.gang-dashboard .entropy-corner-logo{width:36px;height:36px;min-width:36px;flex-basis:36px;}.gang-dashboard .entropy-corner-brand-text{min-width:108px;gap:3px;}.gang-dashboard .entropy-corner-brand-text b{font-size:11px;}.gang-dashboard .entropy-corner-brand-text span{font-size:8px;}.gang-dashboard .gang-sidebar{inset:auto 0 0 0;width:100%;height:auto;min-height:66px;z-index:30;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-left:0;border-top:1px solid rgba(255,255,255,.09);}.gang-dashboard .sidebar-brand,.gang-dashboard .sidebar-label,.gang-dashboard .sidebar-bottom{display:none;}.gang-dashboard .gang-nav{display:flex;flex-direction:row;justify-content:space-around;gap:2px;}.gang-dashboard .gang-nav-item{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:7px 3px;font-size:10px;white-space:nowrap;}.gang-dashboard .gang-nav-item .nav-arrow{display:none;}.gang-dashboard .gang-content{margin-right:0!important;padding:20px 15px 90px!important;}.gang-dashboard .gang-content-top{align-items:flex-start;gap:10px;}.gang-dashboard .preview-actions{flex-wrap:wrap;justify-content:flex-end;}.entropy-page-heading{align-items:flex-start;}.entropy-season-chip{font-size:9px;padding:7px 9px;}.entropy-stat-column{grid-template-columns:1fr 1fr;}.entropy-glass-card{padding:14px;}.entropy-stat-number{font-size:34px;}.entropy-rank-rail{padding:38px 28px;}.entropy-tier-card{flex-basis:76vw;}.entropy-rail-arrow{display:none;}}
 .entropy-rank-emblem{position:relative;z-index:2;width:43%;transform-style:preserve-3d;transition:transform .2s ease-out;filter:drop-shadow(0 0 28px rgba(255,190,50,.5));animation:entropyFloat 6s ease-in-out infinite;}
 .entropy-rank-emblem svg{display:block;width:100%;height:auto;}
 @media(prefers-reduced-motion:reduce){.entropy-emblem-halo,.entropy-emblem-ring,.entropy-emblem-logo,.entropy-rank-emblem{animation:none!important;transition:none!important;}}
@@ -470,7 +470,7 @@ const innerDashboardStyles = `
 .gang-dashboard .gang-sidebar .gang-nav-item{width:100%;display:flex;align-items:center;gap:13px;text-align:right;}
 .gang-dashboard .gang-sidebar .sidebar-bottom{margin-top:20px;}
 .gang-dashboard .gang-content{margin-right:0!important;width:100%;padding:34px clamp(22px,5vw,76px) 30px!important;}
-.gang-dashboard .gang-content-top{padding-right:66px;}
+.gang-dashboard .gang-content-top{padding-right:66px;padding-left:220px;min-height:66px;}
 @media(max-width:700px){
  .gang-dashboard .gang-menu-dock{top:12px;right:12px;width:48px;height:48px;}
  .gang-dashboard .gang-menu-trigger{width:48px;height:48px;border-radius:12px;}
@@ -480,7 +480,7 @@ const innerDashboardStyles = `
  .gang-dashboard .gang-sidebar .gang-nav-item{flex:none;display:flex;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px;font-size:14px;}
  .gang-dashboard .gang-sidebar .gang-nav-item .nav-arrow{display:block;}
  .gang-dashboard .gang-content{margin:0!important;padding:78px 16px 28px!important;}
- .gang-dashboard .gang-content-top{padding-right:0;align-items:flex-start;}
+ .gang-dashboard .gang-content-top{padding-right:0;padding-left:0;align-items:flex-start;}
 }
 
 /* ---------- صفحة توب العصابات ---------- */
