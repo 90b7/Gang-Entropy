@@ -26,6 +26,7 @@ import {
 const menuItems = [
   { id: 'home', label: 'الرئيسية', icon: Shield },
   { id: 'ranks', label: 'التصنيفات', icon: Trophy },
+  { id: 'top', label: 'التوب', icon: Medal },
   { id: 'members', label: 'الأعضاء', icon: Users },
   { id: 'activity', label: 'الأنشطة', icon: TrendingUp }
 ];
@@ -33,6 +34,7 @@ const menuItems = [
 const pageTitles = {
   home: 'الرئيسية',
   ranks: 'التصنيفات',
+  top: 'التوب',
   members: 'الأعضاء',
   activity: 'الأنشطة'
 };
@@ -94,7 +96,7 @@ function HomeRankPage({ gang, points = 0, rank = null }) {
       <header className="entropy-page-heading entropy-identity-heading">
         <div className="entropy-identity-content">
           <p className="entropy-kicker">ENTROPY • SEASON III</p>
-          <h1 className="entropy-gang-name">ENTROPY GANG</h1>
+          <h1 className="entropy-gang-name">GANG ENTROPY</h1>
           <p className="entropy-identity-tagline">{gang?.name || 'YOUR GANG'} • YOUR RANK • YOUR LEGACY</p>
         </div>
       </header>
@@ -218,9 +220,125 @@ function RanksPage() {
   );
 }
 
-function GangRankPage({ page, gang, entries, points, rank, onNavigate }) {
+function TopPage({ gangs = [], gang, pointTransactions = [] }) {
+  const [selectedGang, setSelectedGang] = useState(null);
+  const list = (Array.isArray(gangs) && gangs.length ? gangs : (gang?.id ? [gang] : []))
+    .map(item => {
+      const points = getGangPoints(pointTransactions, item.id);
+      return { ...item, points, rank: getRankTier(points) };
+    })
+    .sort((a, b) => b.points - a.points || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+  const selectedPosition = selectedGang ? list.findIndex(item => item.id === selectedGang.id) + 1 : 0;
+
+  useEffect(() => {
+    if (!selectedGang) return undefined;
+    const closeOnEscape = event => { if (event.key === 'Escape') setSelectedGang(null); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedGang]);
+
+  return (
+    <div className="entropy-inner-page entropy-top-page">
+      <div className="entropy-top-aura" aria-hidden="true" />
+      <div className="entropy-page-heading entropy-top-heading">
+        <div>
+          <p className="entropy-kicker">ENTROPY • GANG LEADERBOARD</p>
+          <h1>توب العصابات</h1>
+          <p>ترتيب العصابات حسب مجموع النقاط المسجلة في النظام</p>
+        </div>
+        <div className="entropy-top-heading-mark"><Trophy size={27} /></div>
+      </div>
+
+      <section className="entropy-top-summary">
+        <div className="entropy-top-summary-icon"><Medal size={25} /></div>
+        <div>
+          <b>لوحة التوب</b>
+          <p>يتم ترتيب العصابات تلقائيًا بناءً على مجموع النقاط الفعلي.</p>
+        </div>
+        <span className="entropy-top-count">{list.length} عصابة</span>
+      </section>
+
+      <section className="entropy-top-board">
+        <div className="entropy-top-board-head">
+          <div>
+            <span className="entropy-kicker">THE LEADERBOARD</span>
+            <h2>ترتيب العصابات</h2>
+          </div>
+          <span className="entropy-top-live"><i /> ترتيب مباشر من النقاط</span>
+        </div>
+
+        <div className="entropy-top-columns">
+          <span>المركز</span><span>العصابة</span><span>الرتبة</span><span>النقاط</span><span />
+        </div>
+
+        {list.length ? (
+          <div className="entropy-top-list">
+            {list.map((item, index) => {
+              const isCurrent = gang?.id && item.id === gang.id;
+              return (
+                <button
+                  type="button"
+                  className={`entropy-top-row ${isCurrent ? 'is-current' : ''}`}
+                  key={item.id || item.name || index}
+                  onClick={() => setSelectedGang(item)}
+                >
+                  <span className="entropy-top-position">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="entropy-top-gang">
+                    <span className="entropy-top-gang-emblem"><Shield size={19} /></span>
+                    <span>
+                      <b>{item.name || 'عصابة بدون اسم'}</b>
+                      {isCurrent && <small>عصابتك الحالية</small>}
+                    </span>
+                  </span>
+                  <span className="entropy-top-tier">{item.rank?.name || 'بدون رتبة'}</span>
+                  <strong className="entropy-top-points">{item.points.toLocaleString('en-US')}</strong>
+                  <span className="entropy-top-open"><ChevronLeft size={18} /></span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="entropy-top-empty">
+            <div><Trophy size={34} /></div>
+            <h3>لا توجد عصابات للعرض</h3>
+            <p>ستظهر العصابات هنا بعد تحميلها من قاعدة البيانات.</p>
+          </div>
+        )}
+
+        <div className="entropy-top-footnote">
+          <span><i /> البيانات مأخوذة من العصابات ونقاطها المسجلة</span>
+          <span>اضغط على أي عصابة لعرض تفاصيلها</span>
+        </div>
+      </section>
+
+      {selectedGang && (
+        <div className="entropy-top-modal-backdrop" role="presentation" onMouseDown={event => {
+          if (event.target === event.currentTarget) setSelectedGang(null);
+        }}>
+          <section className="entropy-top-modal" role="dialog" aria-modal="true" aria-label="تفاصيل العصابة">
+            <button type="button" className="entropy-top-modal-close" onClick={() => setSelectedGang(null)} aria-label="إغلاق"><X size={20} /></button>
+            <div className="entropy-top-modal-emblem"><Shield size={34} /></div>
+            <span className="entropy-kicker">GANG PROFILE</span>
+            <h2>{selectedGang.name || 'عصابة بدون اسم'}</h2>
+            <p className="entropy-top-modal-subtitle">تفاصيل العصابة في لوحة التوب</p>
+            <div className="entropy-top-modal-stats">
+              <div><small>المركز</small><b>#{selectedPosition || '—'}</b></div>
+              <div><small>النقاط</small><b>{selectedGang.points.toLocaleString('en-US')}</b></div>
+              <div><small>الرتبة</small><b>{selectedGang.rank?.name || 'بدون رتبة'}</b></div>
+            </div>
+            <p className="entropy-top-modal-note">يُحتسب المركز والرانك من مجموع النقاط المسجلة للعصابة.</p>
+            <button type="button" className="entropy-top-modal-action" onClick={() => setSelectedGang(null)}>إغلاق التفاصيل</button>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GangRankPage({ page, gang, gangs, entries, points, rank, pointTransactions, onNavigate }) {
   if (page === 'home') return <HomeRankPage gang={gang} points={points} rank={rank} />;
   if (page === 'ranks') return <RanksPage />;
+  if (page === 'top') return <TopPage gangs={gangs} gang={gang} pointTransactions={pointTransactions} />;
   if (page === 'members') {
     return <div className="entropy-inner-page"><div className="entropy-empty-state"><Users size={38} /><h2>الأعضاء</h2><p>صفحة الأعضاء مستقلة، وسيتم ربطها ببيانات أعضاء العصابة دون تغيير نظام الحسابات الحالي.</p></div></div>;
   }
@@ -346,6 +464,65 @@ const innerDashboardStyles = `
  .gang-dashboard .gang-content{margin:0!important;padding:78px 16px 28px!important;}
  .gang-dashboard .gang-content-top{padding-right:0;align-items:flex-start;}
 }
+
+/* قسم التوب المستقل */
+.gang-dashboard .entropy-top-page{position:relative;isolation:isolate;min-height:calc(100vh - 180px);}
+.gang-dashboard .entropy-top-aura{position:absolute;z-index:-1;inset:-80px -4vw auto;height:520px;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(224,169,31,.12),transparent 66%);}
+.gang-dashboard .entropy-top-heading{align-items:center;margin-bottom:26px;}
+.gang-dashboard .entropy-top-heading h1{margin:5px 0 8px;color:#f4f0e7;font-size:clamp(30px,4vw,46px);font-weight:900;}
+.gang-dashboard .entropy-top-heading>div>p:last-child{margin:0;color:#8e9ab8;}
+.gang-dashboard .entropy-top-heading-mark{width:58px;height:58px;display:grid;place-items:center;border:1px solid rgba(255,212,103,.3);border-radius:17px;background:linear-gradient(145deg,rgba(255,212,103,.15),rgba(224,169,31,.035));color:#ffd467;box-shadow:0 0 35px rgba(224,169,31,.08);}
+.gang-dashboard .entropy-top-summary{display:flex;align-items:center;gap:15px;margin:0 0 20px;padding:17px 20px;border:1px solid rgba(255,212,103,.16);border-radius:16px;background:linear-gradient(110deg,rgba(224,169,31,.09),rgba(9,20,48,.68) 50%,rgba(8,13,29,.85));}
+.gang-dashboard .entropy-top-summary-icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:13px;background:rgba(255,212,103,.1);color:#ffd467;}
+.gang-dashboard .entropy-top-summary b{color:#f4e7c8;font-size:15px;}
+.gang-dashboard .entropy-top-summary p{margin:5px 0 0;color:#8e9ab8;font-size:12px;line-height:1.8;}
+.gang-dashboard .entropy-top-count{margin-right:auto;white-space:nowrap;color:#d8bd7b;font-size:12px;}
+.gang-dashboard .entropy-top-board{position:relative;overflow:hidden;padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:20px;background:linear-gradient(155deg,rgba(15,29,65,.84),rgba(5,9,21,.96) 72%);box-shadow:0 22px 70px rgba(0,0,0,.22);}
+.gang-dashboard .entropy-top-board:before{content:'';position:absolute;top:0;right:8%;left:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,212,103,.55),transparent);}
+.gang-dashboard .entropy-top-board-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;}
+.gang-dashboard .entropy-top-board-head h2{margin:5px 0 0;color:#f4f0e7;font-size:23px;}
+.gang-dashboard .entropy-top-live{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid rgba(255,212,103,.16);border-radius:30px;color:#b6a477;font-size:11px;white-space:nowrap;}
+.gang-dashboard .entropy-top-live i,.gang-dashboard .entropy-top-footnote i{width:7px;height:7px;border-radius:50%;background:#d4a83e;box-shadow:0 0 10px rgba(212,168,62,.55);}
+.gang-dashboard .entropy-top-columns,.gang-dashboard .entropy-top-row{display:grid;grid-template-columns:90px minmax(180px,1.8fr) minmax(100px,.8fr) minmax(90px,.65fr) 28px;align-items:center;gap:14px;}
+.gang-dashboard .entropy-top-columns{padding:0 17px 12px;color:#657392;font-size:11px;}
+.gang-dashboard .entropy-top-list{display:grid;gap:9px;}
+.gang-dashboard .entropy-top-row{width:100%;min-height:76px;padding:12px 17px;border:1px solid rgba(255,255,255,.065);border-radius:14px;background:linear-gradient(100deg,rgba(255,255,255,.035),rgba(7,13,29,.55));color:inherit;text-align:right;cursor:pointer;transition:transform .22s,border-color .22s,background .22s,box-shadow .22s;}
+.gang-dashboard .entropy-top-row:hover{transform:translateY(-2px);border-color:rgba(255,212,103,.35);background:linear-gradient(100deg,rgba(224,169,31,.09),rgba(7,13,29,.75));box-shadow:0 12px 30px rgba(0,0,0,.18);}
+.gang-dashboard .entropy-top-row.is-current{border-color:rgba(255,212,103,.27);background:linear-gradient(100deg,rgba(224,169,31,.1),rgba(7,13,29,.68));}
+.gang-dashboard .entropy-top-position{color:#a9b4cc;font-family:'Oxanium',sans-serif;font-size:20px;font-weight:800;text-align:center;}
+.gang-dashboard .entropy-top-gang{display:flex;align-items:center;gap:12px;min-width:0;}
+.gang-dashboard .entropy-top-gang-emblem{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid rgba(255,212,103,.22);border-radius:12px;background:rgba(255,212,103,.07);color:#d9b75f;}
+.gang-dashboard .entropy-top-gang b{display:block;overflow:hidden;color:#f0eadb;font-size:14px;text-overflow:ellipsis;white-space:nowrap;}
+.gang-dashboard .entropy-top-gang small{display:block;margin-top:4px;color:#d5b15f;font-size:10px;}
+.gang-dashboard .entropy-top-tier{color:#8794b1;font-size:12px;}
+.gang-dashboard .entropy-top-points{color:#d7bd7c;font-family:'Oxanium',sans-serif;font-size:17px;text-align:center;}
+.gang-dashboard .entropy-top-open{color:#7483a2;}
+.gang-dashboard .entropy-top-empty{display:flex;min-height:250px;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.gang-dashboard .entropy-top-empty>div{width:66px;height:66px;display:grid;place-items:center;border:1px solid rgba(255,212,103,.2);border-radius:20px;background:rgba(255,212,103,.06);color:#d9b75f;}
+.gang-dashboard .entropy-top-empty h3{margin:18px 0 7px;color:#eee6d5;font-size:18px;}
+.gang-dashboard .entropy-top-empty p{margin:0;color:#8290ad;font-size:13px;}
+.gang-dashboard .entropy-top-footnote{display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding-top:15px;border-top:1px solid rgba(255,255,255,.06);color:#71809e;font-size:10px;}
+.gang-dashboard .entropy-top-footnote span:first-child{display:flex;align-items:center;gap:8px;}
+.gang-dashboard .entropy-top-modal-backdrop{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:20px;background:rgba(0,3,12,.78);backdrop-filter:blur(9px);animation:entropyTopFade .2s ease;}
+.gang-dashboard .entropy-top-modal{position:relative;width:min(470px,100%);padding:34px 28px 26px;border:1px solid rgba(255,212,103,.27);border-radius:22px;background:radial-gradient(90% 55% at 50% 0%,rgba(224,169,31,.13),transparent 75%),linear-gradient(155deg,#101d3c,#060a16 78%);box-shadow:0 30px 100px rgba(0,0,0,.65);text-align:center;animation:entropyTopPop .25s ease;}
+.gang-dashboard .entropy-top-modal-close{position:absolute;top:14px;left:14px;width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.04);color:#b9c4dc;cursor:pointer;}
+.gang-dashboard .entropy-top-modal-emblem{width:76px;height:76px;display:grid;place-items:center;margin:0 auto 18px;border:1px solid rgba(255,212,103,.3);border-radius:22px;background:linear-gradient(145deg,rgba(255,212,103,.16),rgba(224,169,31,.04));color:#f0cc72;box-shadow:0 0 35px rgba(224,169,31,.1);}
+.gang-dashboard .entropy-top-modal h2{margin:8px 0;color:#f5eddb;font-size:27px;}
+.gang-dashboard .entropy-top-modal-subtitle{margin:0;color:#8794b1;font-size:12px;}
+.gang-dashboard .entropy-top-modal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:25px 0 17px;}
+.gang-dashboard .entropy-top-modal-stats div{padding:14px 8px;border:1px solid rgba(255,255,255,.08);border-radius:13px;background:rgba(255,255,255,.035);}
+.gang-dashboard .entropy-top-modal-stats small{display:block;color:#8190ad;font-size:10px;}
+.gang-dashboard .entropy-top-modal-stats b{display:block;margin-top:8px;color:#e8d19a;font-size:16px;}
+.gang-dashboard .entropy-top-modal-note{margin:0 0 20px;color:#8190ad;font-size:11px;line-height:1.9;}
+.gang-dashboard .entropy-top-modal-action{width:100%;padding:12px;border:1px solid rgba(255,212,103,.4);border-radius:11px;background:linear-gradient(110deg,rgba(224,169,31,.2),rgba(224,169,31,.07));color:#f2d68f;font-weight:800;cursor:pointer;}
+@keyframes entropyTopFade{from{opacity:0}to{opacity:1}}
+@keyframes entropyTopPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:850px){.gang-dashboard .entropy-top-columns,.gang-dashboard .entropy-top-row{grid-template-columns:54px minmax(0,1fr) 78px 24px;gap:9px;}.gang-dashboard .entropy-top-columns span:nth-child(3){display:none;}.gang-dashboard .entropy-top-tier{display:none;}}
+@media(max-width:700px){.gang-dashboard .entropy-top-page{min-height:auto;}.gang-dashboard .entropy-top-summary{align-items:flex-start;padding:14px;}.gang-dashboard .entropy-top-count{font-size:10px;}.gang-dashboard .entropy-top-board{padding:16px 12px;}.gang-dashboard .entropy-top-columns{display:none;}.gang-dashboard .entropy-top-row{grid-template-columns:42px minmax(0,1fr) 62px 22px;gap:9px;padding:11px 9px;}.gang-dashboard .entropy-top-points{font-size:14px;}.gang-dashboard .entropy-top-footnote{flex-direction:column;}.gang-dashboard .entropy-top-heading-mark{width:46px;height:46px;}.gang-dashboard .entropy-top-board-head h2{font-size:19px;}}
+@media(prefers-reduced-motion:reduce){.gang-dashboard .entropy-top-modal-backdrop,.gang-dashboard .entropy-top-modal{animation:none!important;}}
+/* استجابة حرفية: يضيء الحرف الموجود مباشرة تحت مؤشر الماوس فقط. */
+::highlight(entropy-hover-char){color:#fff0b8;background:rgba(255,212,103,.18);text-shadow:0 0 10px rgba(255,212,103,.9),0 0 22px rgba(255,212,103,.45);}
+
 `;
 
 export default function App() {
@@ -372,6 +549,40 @@ export default function App() {
   const [previewRank, setPreviewRank] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [landingNotice, setLandingNotice] = useState('');
+
+  useEffect(() => {
+    if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') return undefined;
+
+    const move = event => {
+      const position = document.caretPositionFromPoint
+        ? document.caretPositionFromPoint(event.clientX, event.clientY)
+        : null;
+      const range = position
+        ? (() => { const r = document.createRange(); r.setStart(position.offsetNode, position.offset); r.collapse(true); return r; })()
+        : document.caretRangeFromPoint?.(event.clientX, event.clientY);
+      const node = range?.startContainer;
+      const offset = range?.startOffset ?? 0;
+      if (!node || node.nodeType !== Node.TEXT_NODE || !document.body.contains(node) || offset >= node.textContent.length) {
+        CSS.highlights.delete('entropy-hover-char');
+        return;
+      }
+      const charRange = document.createRange();
+      charRange.setStart(node, offset);
+      charRange.setEnd(node, offset + 1);
+      CSS.highlights.set('entropy-hover-char', new Highlight(charRange));
+    };
+    const clear = () => CSS.highlights.delete('entropy-hover-char');
+    const pointerOut = event => { if (!event.relatedTarget) clear(); };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerout', pointerOut);
+    window.addEventListener('blur', clear);
+    return () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerout', pointerOut);
+      window.removeEventListener('blur', clear);
+      clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -858,9 +1069,11 @@ export default function App() {
           <GangRankPage
             page={activePage}
             gang={gang}
+            gangs={gangs}
             entries={entries}
             points={currentGangPoints}
             rank={currentGangRank}
+            pointTransactions={pointTransactions}
             onNavigate={setActivePage}
           />
 
@@ -1037,7 +1250,7 @@ export default function App() {
             </article>
           ))}
 
-          {!entries.length && (
+          {!entries.length && 
             <p className="empty">لا توجد سجلات حتى الآن.</p>
           )}
         </div>
