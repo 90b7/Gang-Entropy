@@ -112,12 +112,12 @@ function HomeRankPage({ gang, points = 0, rank = null }) {
       <header className="entropy-page-heading entropy-identity-heading">
         <div className="entropy-identity-content">
           <p className="entropy-kicker">ENTROPY • SEASON III</p>
-          <h1 className="entropy-gang-name" aria-label="GANG ENTROPY">
-            {Array.from('GANG ENTROPY').map((letter, index) => (
+          <h1 className="entropy-gang-name" aria-label={gang?.name || 'YOUR GANG'}>
+            {Array.from(gang?.name || 'YOUR GANG').map((letter, index) => (
               <span className="entropy-gang-letter" key={`${letter}-${index}`}>{letter === ' ' ? '\u00a0' : letter}</span>
             ))}
           </h1>
-          <p className="entropy-identity-tagline">{gang?.name || 'YOUR GANG'} • YOUR RANK • YOUR LEGACY</p>
+          <p className="entropy-identity-tagline">YOUR RANK • YOUR LEGACY</p>
         </div>
       </header>
 
@@ -244,7 +244,7 @@ function TopPage({ gangs = [], gang, pointTransactions = [] }) {
   const [selectedGang, setSelectedGang] = useState(null);
   const list = (Array.isArray(gangs) && gangs.length ? gangs : (gang?.id ? [gang] : []))
     .map(item => {
-      const points = getGangPoints(pointTransactions, item.id);
+      const points = item.points != null ? Number(item.points) : getGangPoints(pointTransactions, item.id);
       return { ...item, points, rank: getRankTier(points) };
     })
     .sort((a, b) => b.points - a.points || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
@@ -690,6 +690,15 @@ export default function App() {
         .order('created_at', { ascending: false });
       if (pte) setError(`تعذر تحميل نقاط العصابة: ${pte.message}`);
       setPointTransactions(ps || []);
+
+      // Shared leaderboard: returns only gang names and total points for signed-in users.
+      const { data: leaderboard, error: leaderboardError } = await supabase.rpc('get_gang_leaderboard');
+      if (leaderboardError) {
+        setError(`تعذر تحميل التوب العام: ${leaderboardError.message}`);
+        setGangs([]);
+      } else {
+        setGangs(Array.isArray(leaderboard) ? leaderboard : []);
+      }
     }
   }
 
