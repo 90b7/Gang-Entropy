@@ -3,7 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import {
   LayoutDashboard, Users, Wallet, ClipboardList,
-  ChartNoAxesCombined, LogOut, Plus, Trash2, Menu, X
+  ChartNoAxesCombined, LogOut, Plus, Trash2, Menu, X,
+  Pencil, Save, XCircle
 } from 'lucide-react';
 
 const pages = [
@@ -41,6 +42,13 @@ export default function App() {
   const [memberName, setMemberName] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
 
+  // بيانات العضو الذي يتم تعديل حسابه المالي
+  const [editingMember, setEditingMember] = useState(null);
+  const [editBalance, setEditBalance] = useState('');
+  const [editIncome, setEditIncome] = useState('');
+  const [editExpenses, setEditExpenses] = useState('');
+  const [savingFinance, setSavingFinance] = useState(false);
+
   const admin = role === 'admin';
 
   async function loadData(user) {
@@ -54,7 +62,6 @@ export default function App() {
     setError('');
 
     try {
-      // قراءة صلاحية الحساب
       const { data: access, error: accessError } = await supabase
         .from('mix_access')
         .select('role')
@@ -63,18 +70,14 @@ export default function App() {
 
       if (accessError) {
         console.error('MIX ACCESS ERROR:', accessError);
-        setError(
-          `تعذر قراءة صلاحيات الحساب: ${getErrorMessage(accessError)}`
-        );
+        setError(`تعذر قراءة صلاحيات الحساب: ${getErrorMessage(accessError)}`);
         setLoading(false);
         return false;
       }
 
       if (!access) {
         setRole('');
-        setError(
-          `هذا الحساب غير موجود في MIX. رقم الحساب: ${user.id}`
-        );
+        setError(`هذا الحساب غير موجود في MIX. رقم الحساب: ${user.id}`);
         setLoading(false);
         return false;
       }
@@ -92,7 +95,6 @@ export default function App() {
 
       setRole(normalizedRole);
 
-      // تحميل بيانات الأعضاء والمهام
       const [membersResult, tasksResult] = await Promise.all([
         supabase
           .from('mix_members')
@@ -107,18 +109,14 @@ export default function App() {
 
       if (membersResult.error) {
         console.error('MIX MEMBERS ERROR:', membersResult.error);
-        setError(
-          `خطأ تحميل الأعضاء: ${getErrorMessage(membersResult.error)}`
-        );
+        setError(`خطأ تحميل الأعضاء: ${getErrorMessage(membersResult.error)}`);
       } else {
         setMembers(membersResult.data || []);
       }
 
       if (tasksResult.error) {
         console.error('MIX TASKS ERROR:', tasksResult.error);
-        setError(
-          `خطأ تحميل المهام: ${getErrorMessage(tasksResult.error)}`
-        );
+        setError(`خطأ تحميل المهام: ${getErrorMessage(tasksResult.error)}`);
       } else {
         setTasks(tasksResult.data || []);
       }
@@ -180,6 +178,7 @@ export default function App() {
         setRole('');
         setMembers([]);
         setTasks([]);
+        setEditingMember(null);
         setError('');
         setLoading(false);
       }
@@ -232,6 +231,7 @@ export default function App() {
     setRole('');
     setMembers([]);
     setTasks([]);
+    setEditingMember(null);
     setError('');
   }
 
@@ -287,6 +287,63 @@ export default function App() {
     } else {
       await refresh();
     }
+  }
+
+  // فتح نافذة تعديل الحساب المالي
+  function openFinanceEditor(member) {
+    if (!admin) return;
+
+    setEditingMember(member);
+    setEditBalance(String(member.balance ?? 0));
+    setEditIncome(String(member.income ?? 0));
+    setEditExpenses(String(member.expenses ?? 0));
+    setError('');
+  }
+
+  // حفظ الرصيد والإيرادات والمصروفات في Supabase
+  async function saveFinance(e) {
+    e.preventDefault();
+
+    if (!admin || !editingMember || savingFinance) return;
+
+    const balance = Number(editBalance);
+    const income = Number(editIncome);
+    const expenses = Number(editExpenses);
+
+    if (
+      !Number.isFinite(balance) ||
+      !Number.isFinite(income) ||
+      !Number.isFinite(expenses) ||
+      editBalance.trim() === '' ||
+      editIncome.trim() === '' ||
+      editExpenses.trim() === ''
+    ) {
+      setError('تأكد من إدخال أرقام صحيحة في جميع الخانات.');
+      return;
+    }
+
+    setSavingFinance(true);
+    setError('');
+
+    const { error: updateError } = await supabase
+      .from('mix_members')
+      .update({
+        balance,
+        income,
+        expenses
+      })
+      .eq('id', editingMember.id);
+
+    if (updateError) {
+      console.error('MIX FINANCE UPDATE ERROR:', updateError);
+      setError(`تعذر حفظ البيانات المالية: ${getErrorMessage(updateError)}`);
+      setSavingFinance(false);
+      return;
+    }
+
+    setEditingMember(null);
+    setSavingFinance(false);
+    await refresh();
   }
 
   async function deleteMember(id) {
@@ -493,12 +550,25 @@ export default function App() {
                         <td>{money(m.expenses)}</td>
                         {admin && (
                           <td>
-                            <button
-                              className="mix-delete"
-                              onClick={() => deleteMember(m.id)}
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            <div style={actionGroupStyle}>
+                              <button
+                                type="button"
+                                style={editButtonStyle}
+                                onClick={() => openFinanceEditor(m)}
+                                title="تعديل البيانات المالية"
+                              >
+                                <Pencil size={15} />
+                                تعديل
+                              </button>
+
+                              <button
+                                className="mix-delete"
+                                onClick={() => deleteMember(m.id)}
+                                title="حذف العضو"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
                           </td>
                         )}
                       </tr>
@@ -537,6 +607,7 @@ export default function App() {
                         <th>الرصيد</th>
                         <th>الإيرادات</th>
                         <th>المصروفات</th>
+                        {admin && <th>إجراء</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -546,10 +617,24 @@ export default function App() {
                           <td>{money(m.balance)}</td>
                           <td>{money(m.income)}</td>
                           <td>{money(m.expenses)}</td>
+                          {admin && (
+                            <td>
+                              <button
+                                type="button"
+                                style={editButtonStyle}
+                                onClick={() => openFinanceEditor(m)}
+                              >
+                                <Pencil size={15} />
+                                تعديل البيانات
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                       {!members.length && (
-                        <tr><td colSpan="4">لا توجد بيانات</td></tr>
+                        <tr>
+                          <td colSpan={admin ? 5 : 4}>لا توجد بيانات</td>
+                        </tr>
                       )}
                     </tbody>
                   </table>
@@ -621,6 +706,89 @@ export default function App() {
 
         <footer>MIX MANAGEMENT SYSTEM • SEASON 01</footer>
       </main>
+
+      {/* نافذة تعديل البيانات المالية */}
+      {editingMember && admin && (
+        <div style={modalOverlayStyle}>
+          <form style={modalStyle} onSubmit={saveFinance}>
+            <div style={modalHeaderStyle}>
+              <div>
+                <small style={{ color: '#b5a06a' }}>MIX FINANCIAL CONTROL</small>
+                <h2 style={{ margin: '8px 0 0' }}>تعديل بيانات العضو</h2>
+                <p style={{ color: '#a7a7a7', marginBottom: 0 }}>
+                  {editingMember.name}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEditingMember(null)}
+                style={closeButtonStyle}
+              >
+                <XCircle size={22} />
+              </button>
+            </div>
+
+            <div style={formFieldsStyle}>
+              <label style={fieldLabelStyle}>
+                الرصيد
+                <input
+                  type="number"
+                  step="any"
+                  value={editBalance}
+                  onChange={e => setEditBalance(e.target.value)}
+                  style={financeInputStyle}
+                  required
+                />
+              </label>
+
+              <label style={fieldLabelStyle}>
+                الإيرادات
+                <input
+                  type="number"
+                  step="any"
+                  value={editIncome}
+                  onChange={e => setEditIncome(e.target.value)}
+                  style={financeInputStyle}
+                  required
+                />
+              </label>
+
+              <label style={fieldLabelStyle}>
+                المصروفات
+                <input
+                  type="number"
+                  step="any"
+                  value={editExpenses}
+                  onChange={e => setEditExpenses(e.target.value)}
+                  style={financeInputStyle}
+                  required
+                />
+              </label>
+            </div>
+
+            <div style={modalActionsStyle}>
+              <button
+                type="button"
+                onClick={() => setEditingMember(null)}
+                style={cancelButtonStyle}
+                disabled={savingFinance}
+              >
+                إلغاء
+              </button>
+
+              <button
+                type="submit"
+                style={saveButtonStyle}
+                disabled={savingFinance}
+              >
+                <Save size={17} />
+                {savingFinance ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
@@ -686,3 +854,118 @@ function TaskTable({ tasks, admin, changeTask }) {
     </div>
   );
 }
+
+const actionGroupStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px'
+};
+
+const editButtonStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '7px',
+  padding: '9px 13px',
+  border: '1px solid rgba(190, 160, 95, 0.5)',
+  borderRadius: '8px',
+  background: 'rgba(190, 160, 95, 0.12)',
+  color: '#d6bd83',
+  cursor: 'pointer',
+  fontWeight: 600
+};
+
+const modalOverlayStyle = {
+  position: 'fixed',
+  inset: 0,
+  zIndex: 9999,
+  background: 'rgba(0, 0, 0, 0.78)',
+  backdropFilter: 'blur(6px)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: '18px'
+};
+
+const modalStyle = {
+  width: '100%',
+  maxWidth: '460px',
+  background: '#151820',
+  color: '#f5f5f5',
+  border: '1px solid rgba(190, 160, 95, 0.35)',
+  borderRadius: '16px',
+  padding: '25px',
+  boxShadow: '0 20px 70px rgba(0,0,0,0.5)'
+};
+
+const modalHeaderStyle = {
+  display: 'flex',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  gap: '15px',
+  marginBottom: '25px'
+};
+
+const closeButtonStyle = {
+  border: 0,
+  background: 'transparent',
+  color: '#aaa',
+  cursor: 'pointer',
+  padding: '4px'
+};
+
+const formFieldsStyle = {
+  display: 'grid',
+  gap: '17px'
+};
+
+const fieldLabelStyle = {
+  display: 'grid',
+  gap: '8px',
+  color: '#d6bd83',
+  fontSize: '14px',
+  fontWeight: 600
+};
+
+const financeInputStyle = {
+  width: '100%',
+  boxSizing: 'border-box',
+  padding: '13px',
+  borderRadius: '8px',
+  border: '1px solid #383d48',
+  background: '#202530',
+  color: '#fff',
+  fontSize: '16px',
+  outline: 'none'
+};
+
+const modalActionsStyle = {
+  display: 'flex',
+  gap: '10px',
+  marginTop: '25px'
+};
+
+const cancelButtonStyle = {
+  flex: 1,
+  padding: '12px',
+  borderRadius: '8px',
+  border: '1px solid #444',
+  background: 'transparent',
+  color: '#ddd',
+  cursor: 'pointer'
+};
+
+const saveButtonStyle = {
+  flex: 2,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '8px',
+  padding: '12px',
+  borderRadius: '8px',
+  border: 0,
+  background: '#b69a5c',
+  color: '#111',
+  fontWeight: 700,
+  cursor: 'pointer'
+};
