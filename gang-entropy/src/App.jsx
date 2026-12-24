@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import {
@@ -42,7 +41,6 @@ export default function App() {
   const [memberName, setMemberName] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
 
-  // بيانات العضو الذي يتم تعديل حسابه المالي
   const [editingMember, setEditingMember] = useState(null);
   const [editBalance, setEditBalance] = useState('');
   const [editIncome, setEditIncome] = useState('');
@@ -289,7 +287,6 @@ export default function App() {
     }
   }
 
-  // فتح نافذة تعديل الحساب المالي
   function openFinanceEditor(member) {
     if (!admin) return;
 
@@ -300,7 +297,6 @@ export default function App() {
     setError('');
   }
 
-  // حفظ الرصيد والإيرادات والمصروفات في Supabase
   async function saveFinance(e) {
     e.preventDefault();
 
@@ -537,38 +533,41 @@ export default function App() {
                       <th>الرصيد</th>
                       <th>الإيرادات</th>
                       <th>المصروفات</th>
-                      {admin && <th>إجراء</th>}
+                      {admin && <th>حذف</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {members.map((m, i) => (
                       <tr key={m.id}>
                         <td>{i + 1}</td>
-                        <td>{m.name}</td>
-                        <td>{money(m.balance)}</td>
-                        <td>{money(m.income)}</td>
-                        <td>{money(m.expenses)}</td>
-                        {admin && (
-                          <td>
-                            <div style={actionGroupStyle}>
+                        <td>
+                          <div style={memberNameCellStyle}>
+                            <strong>{m.name}</strong>
+                            {admin && (
                               <button
                                 type="button"
                                 style={editButtonStyle}
                                 onClick={() => openFinanceEditor(m)}
                                 title="تعديل البيانات المالية"
                               >
-                                <Pencil size={15} />
+                                <Pencil size={14} />
                                 تعديل
                               </button>
-
-                              <button
-                                className="mix-delete"
-                                onClick={() => deleteMember(m.id)}
-                                title="حذف العضو"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </div>
+                            )}
+                          </div>
+                        </td>
+                        <td>{money(m.balance)}</td>
+                        <td>{money(m.income)}</td>
+                        <td>{money(m.expenses)}</td>
+                        {admin && (
+                          <td>
+                            <button
+                              className="mix-delete"
+                              onClick={() => deleteMember(m.id)}
+                              title="حذف العضو"
+                            >
+                              <Trash2 size={16} />
+                            </button>
                           </td>
                         )}
                       </tr>
@@ -607,33 +606,34 @@ export default function App() {
                         <th>الرصيد</th>
                         <th>الإيرادات</th>
                         <th>المصروفات</th>
-                        {admin && <th>إجراء</th>}
                       </tr>
                     </thead>
                     <tbody>
                       {members.map(m => (
                         <tr key={m.id}>
-                          <td>{m.name}</td>
+                          <td>
+                            <div style={memberNameCellStyle}>
+                              <strong>{m.name}</strong>
+                              {admin && (
+                                <button
+                                  type="button"
+                                  style={editButtonStyle}
+                                  onClick={() => openFinanceEditor(m)}
+                                >
+                                  <Pencil size={14} />
+                                  تعديل البيانات
+                                </button>
+                              )}
+                            </div>
+                          </td>
                           <td>{money(m.balance)}</td>
                           <td>{money(m.income)}</td>
                           <td>{money(m.expenses)}</td>
-                          {admin && (
-                            <td>
-                              <button
-                                type="button"
-                                style={editButtonStyle}
-                                onClick={() => openFinanceEditor(m)}
-                              >
-                                <Pencil size={15} />
-                                تعديل البيانات
-                              </button>
-                            </td>
-                          )}
                         </tr>
                       ))}
                       {!members.length && (
                         <tr>
-                          <td colSpan={admin ? 5 : 4}>لا توجد بيانات</td>
+                          <td colSpan={4}>لا توجد بيانات</td>
                         </tr>
                       )}
                     </tbody>
@@ -707,7 +707,6 @@ export default function App() {
         <footer>MIX MANAGEMENT SYSTEM • SEASON 01</footer>
       </main>
 
-      {/* نافذة تعديل البيانات المالية */}
       {editingMember && admin && (
         <div style={modalOverlayStyle}>
           <form style={modalStyle} onSubmit={saveFinance}>
@@ -855,10 +854,12 @@ function TaskTable({ tasks, admin, changeTask }) {
   );
 }
 
-const actionGroupStyle = {
+const memberNameCellStyle = {
   display: 'flex',
   alignItems: 'center',
-  gap: '8px'
+  flexWrap: 'wrap',
+  gap: '10px',
+  minWidth: '180px'
 };
 
 const editButtonStyle = {
@@ -866,13 +867,14 @@ const editButtonStyle = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: '7px',
-  padding: '9px 13px',
+  padding: '8px 11px',
   border: '1px solid rgba(190, 160, 95, 0.5)',
   borderRadius: '8px',
   background: 'rgba(190, 160, 95, 0.12)',
   color: '#d6bd83',
   cursor: 'pointer',
-  fontWeight: 600
+  fontWeight: 600,
+  whiteSpace: 'nowrap'
 };
 
 const modalOverlayStyle = {
