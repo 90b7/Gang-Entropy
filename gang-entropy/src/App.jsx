@@ -16,6 +16,16 @@ const pages = [
 
 const money = n => new Intl.NumberFormat('en-US').format(Number(n) || 0);
 
+function getErrorMessage(error) {
+  if (!error) return 'خطأ غير معروف';
+  return [
+    error.message,
+    error.details,
+    error.hint,
+    error.code ? `Code: ${error.code}` : ''
+  ].filter(Boolean).join(' — ');
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [role, setRole] = useState('');
@@ -26,6 +36,7 @@ export default function App() {
   const [tasks, setTasks] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [menu, setMenu] = useState(false);
   const [memberName, setMemberName] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
@@ -33,80 +44,195 @@ export default function App() {
   const admin = role === 'admin';
 
   async function loadData(user) {
-    if (!user) return;
-
-    const { data: access, error: accessError } = await supabase
-      .from('mix_access')
-      .select('role')
-      .eq('user_id', user.id)
-      .single();
-
-    if (accessError || !access) {
-      setError('هذا الحساب غير مضاف إلى نظام MIX.');
-      return;
+    if (!user || !supabase) {
+      setError('تعذر الاتصال بقاعدة البيانات.');
+      setLoading(false);
+      return false;
     }
 
-    setRole(access.role);
+    setLoading(true);
+    setError('');
 
-    const [m, t] = await Promise.all([
-      supabase.from('mix_members').select('*').order('created_at'),
-      supabase.from('mix_tasks').select('*').order('created_at', { ascending: false })
-    ]);
+    try {
+      // قراءة صلاحية الحساب
+      const { data: access, error: accessError } = await supabase
+        .from('mix_access')
+        .select('role')
+        .eq('user_id', user.id)
+        .maybeSingle();
 
-    if (m.error) setError(m.error.message);
-    else setMembers(m.data || []);
+      if (accessError) {
+        console.error('MIX ACCESS ERROR:', accessError);
+        setError(
+          `تعذر قراءة صلاحيات الحساب: ${getErrorMessage(accessError)}`
+        );
+        setLoading(false);
+        return false;
+      }
 
-    if (t.error) setError(t.error.message);
-    else setTasks(t.data || []);
+      if (!access) {
+        setRole('');
+        setError(
+          `هذا الحساب غير موجود في MIX. رقم الحساب: ${user.id}`
+        );
+        setLoading(false);
+        return false;
+      }
+
+      const normalizedRole = String(access.role || '')
+        .trim()
+        .toLowerCase();
+
+      if (!['admin', 'member'].includes(normalizedRole)) {
+        setRole('');
+        setError(`صلاحية الحساب غير معروفة: ${access.role}`);
+        setLoading(false);
+        return false;
+      }
+
+      setRole(normalizedRole);
+
+      // تحميل بيانات الأعضاء والمهام
+      const [membersResult, tasksResult] = await Promise.all([
+        supabase
+          .from('mix_members')
+          .select('*')
+          .order('created_at', { ascending: true }),
+
+        supabase
+          .from('mix_tasks')
+          .select('*')
+          .order('created_at', { ascending: false })
+      ]);
+
+      if (membersResult.error) {
+        console.error('MIX MEMBERS ERROR:', membersResult.error);
+        setError(
+          `خطأ تحميل الأعضاء: ${getErrorMessage(membersResult.error)}`
+        );
+      } else {
+        setMembers(membersResult.data || []);
+      }
+
+      if (tasksResult.error) {
+        console.error('MIX TASKS ERROR:', tasksResult.error);
+        setError(
+          `خطأ تحميل المهام: ${getErrorMessage(tasksResult.error)}`
+        );
+      } else {
+        setTasks(tasksResult.data || []);
+      }
+
+      setLoading(false);
+      return true;
+    } catch (err) {
+      console.error('MIX LOAD ERROR:', err);
+      setError(`حدث خطأ: ${getErrorMessage(err)}`);
+      setLoading(false);
+      return false;
+    }
   }
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    if (!supabase) {
+      setError('إعدادات Supabase غير موجودة. تحقق من إعدادات Vercel.');
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    async function initialize() {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      if (sessionError) {
+        setError(`خطأ الجلسة: ${getErrorMessage(sessionError)}`);
+        setLoading(false);
+        return;
+      }
+
       if (data.session) {
         setSession(data.session);
-        loadData(data.session.user);
+        await loadData(data.session.user);
+      } else {
+        setLoading(false);
+      }
+    }
+
+    initialize();
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((event, currentSession) => {
+      if (!active) return;
+
+      setSession(currentSession);
+
+      if (currentSession) {
+        if (event !== 'INITIAL_SESSION') {
+          setTimeout(() => {
+            if (active) loadData(currentSession.user);
+          }, 0);
+        }
+      } else {
+        setRole('');
+        setMembers([]);
+        setTasks([]);
+        setError('');
+        setLoading(false);
       }
     });
 
-    const { data: { subscription } } =
-      supabase.auth.onAuthStateChange((_event, currentSession) => {
-        setSession(currentSession);
-        if (currentSession) {
-          setTimeout(() => loadData(currentSession.user), 0);
-        } else {
-          setRole('');
-          setMembers([]);
-          setTasks([]);
-        }
-      });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   async function login(e) {
     e.preventDefault();
+
+    if (!supabase) {
+      setError('إعدادات الاتصال بقاعدة البيانات غير مكتملة.');
+      return;
+    }
+
     setBusy(true);
     setError('');
 
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error: loginError } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password
     });
 
-    if (error) {
-      setError('بيانات الدخول غير صحيحة.');
-    } else {
-      setSession(data.session);
-      await loadData(data.user);
+    if (loginError) {
+      setError(`تعذر تسجيل الدخول: ${getErrorMessage(loginError)}`);
+      setBusy(false);
+      return;
     }
 
+    setSession(data.session);
+    await loadData(data.user);
     setBusy(false);
   }
 
   async function logout() {
-    await supabase.auth.signOut();
+    if (!supabase) return;
+
+    const { error: logoutError } = await supabase.auth.signOut();
+
+    if (logoutError) {
+      setError(getErrorMessage(logoutError));
+      return;
+    }
+
     setSession(null);
     setRole('');
+    setMembers([]);
+    setTasks([]);
+    setError('');
   }
 
   async function refresh() {
@@ -117,14 +243,15 @@ export default function App() {
     e.preventDefault();
     if (!admin || !memberName.trim()) return;
 
-    const { error } = await supabase.from('mix_members').insert({
-      name: memberName.trim()
-    });
+    const { error: insertError } = await supabase
+      .from('mix_members')
+      .insert({ name: memberName.trim() });
 
-    if (error) setError(error.message);
-    else {
+    if (insertError) {
+      setError(`تعذر إضافة العضو: ${getErrorMessage(insertError)}`);
+    } else {
       setMemberName('');
-      refresh();
+      await refresh();
     }
   }
 
@@ -132,40 +259,60 @@ export default function App() {
     e.preventDefault();
     if (!admin || !taskTitle.trim()) return;
 
-    const { error } = await supabase.from('mix_tasks').insert({
-      title: taskTitle.trim(),
-      status: 'جديدة'
-    });
+    const { error: insertError } = await supabase
+      .from('mix_tasks')
+      .insert({
+        title: taskTitle.trim(),
+        status: 'جديدة'
+      });
 
-    if (error) setError(error.message);
-    else {
+    if (insertError) {
+      setError(`تعذر إضافة المهمة: ${getErrorMessage(insertError)}`);
+    } else {
       setTaskTitle('');
-      refresh();
+      await refresh();
     }
   }
 
   async function changeTask(id, status) {
     if (!admin) return;
 
-    const { error } = await supabase
+    const { error: updateError } = await supabase
       .from('mix_tasks')
       .update({ status })
       .eq('id', id);
 
-    if (error) setError(error.message);
-    else refresh();
+    if (updateError) {
+      setError(`تعذر تحديث المهمة: ${getErrorMessage(updateError)}`);
+    } else {
+      await refresh();
+    }
   }
 
   async function deleteMember(id) {
-    if (!admin || !confirm('هل تريد حذف العضو؟')) return;
+    if (!admin || !window.confirm('هل تريد حذف العضو؟')) return;
 
-    const { error } = await supabase
+    const { error: deleteError } = await supabase
       .from('mix_members')
       .delete()
       .eq('id', id);
 
-    if (error) setError(error.message);
-    else refresh();
+    if (deleteError) {
+      setError(`تعذر حذف العضو: ${getErrorMessage(deleteError)}`);
+    } else {
+      await refresh();
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="mix-login">
+        <div className="mix-login-card">
+          <div className="mix-logo">M<span>I</span>X</div>
+          <h2>جاري الاتصال بنظام MIX...</h2>
+        </div>
+      </main>
+    );
   }
 
   if (!session || !role) {
@@ -208,9 +355,15 @@ export default function App() {
     );
   }
 
-  const totalBalance = members.reduce((s, m) => s + Number(m.balance || 0), 0);
-  const totalIncome = members.reduce((s, m) => s + Number(m.income || 0), 0);
-  const totalExpenses = members.reduce((s, m) => s + Number(m.expenses || 0), 0);
+  const totalBalance = members.reduce(
+    (s, m) => s + Number(m.balance || 0), 0
+  );
+  const totalIncome = members.reduce(
+    (s, m) => s + Number(m.income || 0), 0
+  );
+  const totalExpenses = members.reduce(
+    (s, m) => s + Number(m.expenses || 0), 0
+  );
   const completed = tasks.filter(t => t.status === 'مكتملة').length;
 
   return (
@@ -227,7 +380,10 @@ export default function App() {
           <button
             key={id}
             className={page === id ? 'active' : ''}
-            onClick={() => { setPage(id); setMenu(false); }}
+            onClick={() => {
+              setPage(id);
+              setMenu(false);
+            }}
           >
             <Icon size={19} />
             {label}
@@ -236,13 +392,18 @@ export default function App() {
 
         <div className="mix-sidebar-bottom">
           <span>● النظام متصل</span>
-          <button onClick={logout}><LogOut size={18} /> تسجيل الخروج</button>
+          <button onClick={logout}>
+            <LogOut size={18} /> تسجيل الخروج
+          </button>
         </div>
       </aside>
 
       <main className="mix-main">
         <header className="mix-header">
-          <button className="mix-menu" onClick={() => setMenu(!menu)}>
+          <button
+            className="mix-menu"
+            onClick={() => setMenu(!menu)}
+          >
             {menu ? <X /> : <Menu />}
           </button>
 
@@ -270,7 +431,9 @@ export default function App() {
                 <div>
                   <small>WELCOME TO THE CREW</small>
                   <h1>إدارة <span>MIX</span></h1>
-                  <p>نظام إدارة العصابة ومتابعة الأعضاء والمهام والبيانات.</p>
+                  <p>
+                    نظام إدارة العصابة ومتابعة الأعضاء والمهام والبيانات.
+                  </p>
                 </div>
                 <strong>M</strong>
               </section>
@@ -283,7 +446,11 @@ export default function App() {
               </div>
 
               <Panel title="آخر المهام">
-                <TaskTable tasks={tasks.slice(0, 5)} admin={admin} changeTask={changeTask} />
+                <TaskTable
+                  tasks={tasks.slice(0, 5)}
+                  admin={admin}
+                  changeTask={changeTask}
+                />
               </Panel>
             </>
           )}
@@ -293,8 +460,14 @@ export default function App() {
               title="الأعضاء"
               action={admin && (
                 <form className="mix-add-form" onSubmit={addMember}>
-                  <input value={memberName} onChange={e => setMemberName(e.target.value)} placeholder="اسم العضو" />
-                  <button><Plus size={16} /> إضافة عضو</button>
+                  <input
+                    value={memberName}
+                    onChange={e => setMemberName(e.target.value)}
+                    placeholder="اسم العضو"
+                  />
+                  <button>
+                    <Plus size={16} /> إضافة عضو
+                  </button>
                 </form>
               )}
             >
@@ -302,8 +475,11 @@ export default function App() {
                 <table>
                   <thead>
                     <tr>
-                      <th>#</th><th>اسم العضو</th><th>الرصيد</th>
-                      <th>الإيرادات</th><th>المصروفات</th>
+                      <th>#</th>
+                      <th>اسم العضو</th>
+                      <th>الرصيد</th>
+                      <th>الإيرادات</th>
+                      <th>المصروفات</th>
                       {admin && <th>إجراء</th>}
                     </tr>
                   </thead>
@@ -317,14 +493,23 @@ export default function App() {
                         <td>{money(m.expenses)}</td>
                         {admin && (
                           <td>
-                            <button className="mix-delete" onClick={() => deleteMember(m.id)}>
+                            <button
+                              className="mix-delete"
+                              onClick={() => deleteMember(m.id)}
+                            >
                               <Trash2 size={16} />
                             </button>
                           </td>
                         )}
                       </tr>
                     ))}
-                    {!members.length && <tr><td colSpan={admin ? 6 : 5}>لا يوجد أعضاء حتى الآن</td></tr>}
+                    {!members.length && (
+                      <tr>
+                        <td colSpan={admin ? 6 : 5}>
+                          لا يوجد أعضاء حتى الآن
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -337,12 +522,23 @@ export default function App() {
                 <Stat title="إجمالي الأرصدة" value={money(totalBalance)} />
                 <Stat title="الإيرادات" value={money(totalIncome)} />
                 <Stat title="المصروفات" value={money(totalExpenses)} />
-                <Stat title="الصافي" value={money(totalIncome - totalExpenses)} />
+                <Stat
+                  title="الصافي"
+                  value={money(totalIncome - totalExpenses)}
+                />
               </div>
+
               <Panel title="البيانات المالية للأعضاء">
                 <div className="mix-table-wrap">
                   <table>
-                    <thead><tr><th>العضو</th><th>الرصيد</th><th>الإيرادات</th><th>المصروفات</th></tr></thead>
+                    <thead>
+                      <tr>
+                        <th>العضو</th>
+                        <th>الرصيد</th>
+                        <th>الإيرادات</th>
+                        <th>المصروفات</th>
+                      </tr>
+                    </thead>
                     <tbody>
                       {members.map(m => (
                         <tr key={m.id}>
@@ -352,7 +548,9 @@ export default function App() {
                           <td>{money(m.expenses)}</td>
                         </tr>
                       ))}
-                      {!members.length && <tr><td colSpan="4">لا توجد بيانات</td></tr>}
+                      {!members.length && (
+                        <tr><td colSpan="4">لا توجد بيانات</td></tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -365,12 +563,22 @@ export default function App() {
               title="المهام"
               action={admin && (
                 <form className="mix-add-form" onSubmit={addTask}>
-                  <input value={taskTitle} onChange={e => setTaskTitle(e.target.value)} placeholder="عنوان المهمة" />
-                  <button><Plus size={16} /> إضافة مهمة</button>
+                  <input
+                    value={taskTitle}
+                    onChange={e => setTaskTitle(e.target.value)}
+                    placeholder="عنوان المهمة"
+                  />
+                  <button>
+                    <Plus size={16} /> إضافة مهمة
+                  </button>
                 </form>
               )}
             >
-              <TaskTable tasks={tasks} admin={admin} changeTask={changeTask} />
+              <TaskTable
+                tasks={tasks}
+                admin={admin}
+                changeTask={changeTask}
+              />
             </Panel>
           )}
 
@@ -379,13 +587,32 @@ export default function App() {
               <div className="mix-stats">
                 <Stat title="الأعضاء" value={members.length} />
                 <Stat title="المهام المكتملة" value={completed} />
-                <Stat title="المهام المتبقية" value={tasks.length - completed} />
-                <Stat title="صافي الإيرادات" value={money(totalIncome - totalExpenses)} />
+                <Stat
+                  title="المهام المتبقية"
+                  value={tasks.length - completed}
+                />
+                <Stat
+                  title="صافي الإيرادات"
+                  value={money(totalIncome - totalExpenses)}
+                />
               </div>
+
               <Panel title="نسبة إنجاز المهام">
-                <h2>{tasks.length ? Math.round(completed / tasks.length * 100) : 0}%</h2>
+                <h2>
+                  {tasks.length
+                    ? Math.round(completed / tasks.length * 100)
+                    : 0}%
+                </h2>
                 <div className="mix-progress">
-                  <span style={{ width: `${tasks.length ? completed / tasks.length * 100 : 0}%` }} />
+                  <span
+                    style={{
+                      width: `${
+                        tasks.length
+                          ? completed / tasks.length * 100
+                          : 0
+                      }%`
+                    }}
+                  />
                 </div>
               </Panel>
             </>
@@ -399,13 +626,21 @@ export default function App() {
 }
 
 function Stat({ title, value }) {
-  return <div className="mix-stat"><small>{title}</small><strong>{value}</strong></div>;
+  return (
+    <div className="mix-stat">
+      <small>{title}</small>
+      <strong>{value}</strong>
+    </div>
+  );
 }
 
 function Panel({ title, action, children }) {
   return (
     <section className="mix-panel">
-      <div className="mix-panel-header"><h3>{title}</h3>{action}</div>
+      <div className="mix-panel-header">
+        <h3>{title}</h3>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -416,7 +651,11 @@ function TaskTable({ tasks, admin, changeTask }) {
     <div className="mix-table-wrap">
       <table>
         <thead>
-          <tr><th>المهمة</th><th>الحالة</th>{admin && <th>تحديث الحالة</th>}</tr>
+          <tr>
+            <th>المهمة</th>
+            <th>الحالة</th>
+            {admin && <th>تحديث الحالة</th>}
+          </tr>
         </thead>
         <tbody>
           {tasks.map(t => (
@@ -425,7 +664,10 @@ function TaskTable({ tasks, admin, changeTask }) {
               <td>{t.status}</td>
               {admin && (
                 <td>
-                  <select value={t.status} onChange={e => changeTask(t.id, e.target.value)}>
+                  <select
+                    value={t.status}
+                    onChange={e => changeTask(t.id, e.target.value)}
+                  >
                     <option>جديدة</option>
                     <option>قيد التنفيذ</option>
                     <option>مكتملة</option>
@@ -434,7 +676,11 @@ function TaskTable({ tasks, admin, changeTask }) {
               )}
             </tr>
           ))}
-          {!tasks.length && <tr><td colSpan={admin ? 3 : 2}>لا توجد مهام</td></tr>}
+          {!tasks.length && (
+            <tr>
+              <td colSpan={admin ? 3 : 2}>لا توجد مهام</td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>
