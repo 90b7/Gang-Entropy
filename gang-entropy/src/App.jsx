@@ -52,6 +52,7 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [memberName, setMemberName] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
+  const [savingProgressTask, setSavingProgressTask] = useState(false);
 
   const [editingMember, setEditingMember] = useState(null);
   const [editBalance, setEditBalance] = useState('');
@@ -339,6 +340,47 @@ export default function App() {
     }
   }
 
+  async function setProgressTask(id, targetAmount) {
+    if (!admin || savingProgressTask) return;
+
+    const target = Number(targetAmount);
+    if (!Number.isFinite(target) || target <= 0) {
+      setError('أدخل مبلغًا مستهدفًا صحيحًا أكبر من صفر.');
+      return;
+    }
+
+    setSavingProgressTask(true);
+    setError('');
+
+    // إلغاء تحديد المهمة السابقة أولاً، ثم اعتماد المهمة الجديدة.
+    const { error: clearError } = await supabase
+      .from('mix_tasks')
+      .update({ is_progress_task: false })
+      .eq('is_progress_task', true);
+
+    if (clearError) {
+      setError(`تعذر إلغاء مهمة التقدم السابقة: ${getErrorMessage(clearError)}`);
+      setSavingProgressTask(false);
+      return;
+    }
+
+    const { error: updateError } = await supabase
+      .from('mix_tasks')
+      .update({
+        is_progress_task: true,
+        target_amount: target
+      })
+      .eq('id', id);
+
+    if (updateError) {
+      setError(`تعذر اعتماد مهمة التقدم: ${getErrorMessage(updateError)}`);
+    } else {
+      await refresh();
+    }
+
+    setSavingProgressTask(false);
+  }
+
   function openFinanceEditor(member, type = 'member') {
     if (!admin) return;
 
@@ -576,6 +618,13 @@ export default function App() {
                 <Stat title="إجمالي الإيرادات" value={money(totalIncome)} />
                 <Stat title="عدد المهام" value={tasks.length} />
               </div>
+
+              {tasks.some(t => t.is_progress_task) && (
+                <ProgressTaskCard
+                  task={tasks.find(t => t.is_progress_task)}
+                  totalBalance={totalBalance}
+                />
+              )}
 
               <Panel title="آخر المهام">
                 <TaskTable
@@ -830,6 +879,8 @@ export default function App() {
                 tasks={tasks}
                 admin={admin}
                 changeTask={changeTask}
+                setProgressTask={setProgressTask}
+                savingProgressTask={savingProgressTask}
               />
             </Panel>
           )}
@@ -1164,7 +1215,68 @@ function Panel({ title, action, children }) {
   );
 }
 
-function TaskTable({ tasks, admin, changeTask }) {
+function ProgressTaskCard({ task, totalBalance }) {
+  if (!task) return null;
+
+  const target = Number(task.target_amount || 0);
+  const current = Number(totalBalance || 0);
+  const remaining = Math.max(0, target - current);
+
+  return (
+    <Panel title="تقدم المهمة المحددة">
+      <div style={{ display: 'grid', gap: '12px' }}>
+        <strong style={{ color: '#d6bd83', fontSize: '18px' }}>
+          {task.title}
+        </strong>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px'
+        }}>
+          <strong style={{ fontSize: '22px' }}>
+            {money(current)} / {money(target)}
+          </strong>
+          <span style={{ color: '#d6bd83' }}>
+            المتبقي: {money(remaining)}
+          </span>
+        </div>
+        <div className="mix-progress">
+          <span
+            style={{
+              width: `${target > 0 ? Math.min(100, current / target * 100) : 0}%`
+            }}
+          />
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function TaskTable({
+  tasks,
+  admin,
+  changeTask,
+  setProgressTask,
+  savingProgressTask = false
+}) {
+  const [targetDrafts, setTargetDrafts] = useState({});
+
+  useEffect(() => {
+    setTargetDrafts(current => {
+      const next = { ...current };
+      tasks.forEach(task => {
+        if (next[task.id] === undefined) {
+          next[task.id] = String(task.target_amount ?? '');
+        }
+      });
+      return next;
+    });
+  }, [tasks]);
+
+  const canSetProgress = admin && typeof setProgressTask === 'function';
+
   return (
     <div className="mix-table-wrap">
       <table>
@@ -1173,12 +1285,24 @@ function TaskTable({ tasks, admin, changeTask }) {
             <th>المهمة</th>
             <th>الحالة</th>
             {admin && <th>تحديث الحالة</th>}
+            {canSetProgress && <th>مهمة التقدم المالي</th>}
           </tr>
         </thead>
         <tbody>
           {tasks.map(t => (
             <tr key={t.id}>
-              <td>{t.title}</td>
+              <td>
+                {t.title}
+                {t.is_progress_task && (
+                  <small style={{
+                    display: 'inline-block',
+                    marginRight: '8px',
+                    color: '#d6bd83'
+                  }}>
+                    • المهمة المحددة
+                  </small>
+                )}
+              </td>
               <td>{t.status}</td>
               {admin && (
                 <td>
@@ -1192,11 +1316,49 @@ function TaskTable({ tasks, admin, changeTask }) {
                   </select>
                 </td>
               )}
+              {canSetProgress && (
+                <td>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '7px',
+                    minWidth: '190px'
+                  }}>
+                    <input
+                      type="number"
+                      min="1"
+                      step="any"
+                      value={targetDrafts[t.id] ?? ''}
+                      onChange={e => setTargetDrafts(current => ({
+                        ...current,
+                        [t.id]: e.target.value
+                      }))}
+                      placeholder="الهدف المالي"
+                      style={{ ...financeInputStyle, width: '135px', padding: '8px' }}
+                    />
+                    <button
+                      type="button"
+                      style={t.is_progress_task ? activeStatusStyle : editButtonStyle}
+                      disabled={savingProgressTask}
+                      onClick={() => setProgressTask(t.id, targetDrafts[t.id])}
+                    >
+                      {savingProgressTask
+                        ? 'جاري الحفظ...'
+                        : t.is_progress_task
+                          ? 'تحديث الهدف'
+                          : 'اعتماد كمهمة التقدم'}
+                    </button>
+                  </div>
+                </td>
+              )}
             </tr>
           ))}
           {!tasks.length && (
             <tr>
-              <td colSpan={admin ? 3 : 2}>لا توجد مهام</td>
+              <td colSpan={canSetProgress ? 4 : admin ? 3 : 2}>
+                لا توجد مهام
+              </td>
             </tr>
           )}
         </tbody>
