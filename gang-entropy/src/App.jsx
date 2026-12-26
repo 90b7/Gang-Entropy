@@ -1077,31 +1077,49 @@ function VolumeControl({ volume, setVolume, muted, setMuted }) {
 }
 
 function LoginSlideshow() {
-  const [index, setIndex] = React.useState(1);
-  const [failed, setFailed] = React.useState({});
   const total = 30;
+  const [current, setCurrent] = React.useState(1);
+  const [failed, setFailed] = React.useState([]);
+
   React.useEffect(() => {
-    const timer = window.setInterval(() => {
-      setIndex(current => {
-        let next = current;
-        for (let tries = 0; tries < total; tries += 1) {
-          next = next >= total ? 1 : next + 1;
-          if (!failed[next]) return next;
+    let active = true;
+    let timer;
+
+    const findAndShowNext = (from) => {
+      let checked = 0;
+      const tryImage = (candidate) => {
+        if (!active || checked >= total) return;
+        const number = ((candidate - 1) % total) + 1;
+        checked += 1;
+        if (failed.includes(number) || number === current) {
+          tryImage(number + 1);
+          return;
         }
-        return current;
-      });
-    }, 4800);
-    return () => window.clearInterval(timer);
-  }, [failed]);
+        const image = new Image();
+        image.onload = () => {
+          if (!active) return;
+          setCurrent(number);
+        };
+        image.onerror = () => {
+          if (!active) return;
+          setFailed(old => old.includes(number) ? old : [...old, number]);
+          tryImage(number + 1);
+        };
+        image.src = `/members/${number}.jpg`;
+      };
+      tryImage(from);
+    };
+
+    timer = window.setInterval(() => findAndShowNext(current + 1), 4300);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [current, failed]);
 
   return (
     <div className="mix-login-slideshow" aria-hidden="true">
-      <img
-        key={index}
-        src={`/members/${index}.jpg`}
-        alt=""
-        onError={() => setFailed(current => ({ ...current, [index]: true }))}
-      />
+      <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />
       <div className="mix-login-shade" />
     </div>
   );
