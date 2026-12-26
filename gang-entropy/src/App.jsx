@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import {
@@ -18,7 +19,6 @@ const pages = [
 
 const attendanceStatuses = ['حاضر', 'غائب', 'متأخر', 'بعذر'];
 
-// تاريخ اليوم حسب توقيت جهاز المستخدم
 function todayDate() {
   const d = new Date();
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -64,6 +64,9 @@ function MixDashboard() {
   const [followerName, setFollowerName] = useState('');
   const [editingType, setEditingType] = useState('member');
   const [attendanceDate, setAttendanceDate] = useState(todayDate);
+
+  // دخولية ما بعد تسجيل الدخول
+  const [showLoginIntro, setShowLoginIntro] = useState(false);
 
   const admin = role === 'admin';
 
@@ -208,6 +211,7 @@ function MixDashboard() {
         setTasks([]);
         setFollowers([]);
         setEditingMember(null);
+        setShowLoginIntro(false);
         setError('');
         setLoading(false);
       }
@@ -242,7 +246,12 @@ function MixDashboard() {
     }
 
     setSession(data.session);
-    await loadData(data.user);
+    const loaded = await loadData(data.user);
+
+    if (loaded) {
+      setShowLoginIntro(true);
+    }
+
     setBusy(false);
   }
 
@@ -262,6 +271,7 @@ function MixDashboard() {
     setTasks([]);
     setFollowers([]);
     setEditingMember(null);
+    setShowLoginIntro(false);
     setError('');
   }
 
@@ -352,7 +362,6 @@ function MixDashboard() {
     setSavingProgressTask(true);
     setError('');
 
-    // إلغاء تحديد المهمة السابقة أولاً، ثم اعتماد المهمة الجديدة.
     const { error: clearError } = await supabase
       .from('mix_tasks')
       .update({ is_progress_task: false })
@@ -418,11 +427,7 @@ function MixDashboard() {
 
     const { data: updated, error: updateError } = await supabase
       .from(editingType === 'follower' ? 'mix_followers' : 'mix_members')
-      .update({
-        balance,
-        income,
-        expenses
-      })
+      .update({ balance, income, expenses })
       .eq('id', editingMember.id)
       .select('id');
 
@@ -433,7 +438,6 @@ function MixDashboard() {
       return;
     }
 
-    // سياسات RLS قد تمنع التحديث دون إرجاع خطأ
     if (editingType === 'follower' && !updated?.length) {
       setError('لم يتم حفظ بيانات التابع. تحقق من صلاحيات الجدول في Supabase.');
       setSavingFinance(false);
@@ -1010,6 +1014,12 @@ function MixDashboard() {
           </form>
         </div>
       )}
+
+      {showLoginIntro && (
+        <LoginSuccessIntro
+          onFinish={() => setShowLoginIntro(false)}
+        />
+      )}
     </div>
   );
 }
@@ -1075,7 +1085,6 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
       .select('id');
 
     try {
-      // تحديث سجل اليوم إن وجد، وإلا إضافة سجل جديد
       let { data, error } = await updateRecord();
       if (error) throw error;
 
@@ -1090,7 +1099,6 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
           });
 
         if (insertError?.code === '23505') {
-          // أضيف السجل في نفس اللحظة من جهاز آخر
           ({ data, error } = await updateRecord());
           if (error) throw error;
           if (!data?.length) throw insertError;
@@ -1514,7 +1522,181 @@ const saveButtonStyle = {
   cursor: 'pointer'
 };
 
-// المقدمة السينمائية السرية - تعمل مرة عند فتح الموقع
+// الدخولية بعد نجاح تسجيل الدخول
+function LoginSuccessIntro({ onFinish }) {
+  const [stage, setStage] = React.useState(0);
+
+  React.useEffect(() => {
+    const timers = [
+      window.setTimeout(() => setStage(1), 900),
+      window.setTimeout(() => setStage(2), 2600),
+      window.setTimeout(onFinish, 3900)
+    ];
+
+    return () => timers.forEach(window.clearTimeout);
+  }, [onFinish]);
+
+  return (
+    <div className={`mix-login-success stage-${stage}`}>
+      <div className="success-glow" />
+
+      <div className="success-content">
+        <div className="success-logo">MI<span>X</span></div>
+        <div className="success-line" />
+        <div className="success-status">ACCESS GRANTED</div>
+        <h1>مرحباً بك في MIX</h1>
+        <p>تم التحقق من الهوية بنجاح</p>
+        <div className="success-footer">
+          SECURE CONNECTION ESTABLISHED
+        </div>
+      </div>
+
+      <style>{`
+        .mix-login-success {
+          position: fixed;
+          inset: 0;
+          z-index: 2000000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          background: #020203;
+          color: white;
+          font-family: Arial, sans-serif;
+        }
+
+        .success-glow {
+          position: absolute;
+          width: 400px;
+          height: 400px;
+          border-radius: 50%;
+          background: rgba(150, 15, 25, .12);
+          filter: blur(100px);
+          animation: successGlow 3s ease-in-out infinite alternate;
+        }
+
+        .success-content {
+          position: relative;
+          text-align: center;
+          opacity: 0;
+          transform: scale(.8);
+          filter: blur(12px);
+          animation: successReveal 1s cubic-bezier(.2,.8,.2,1) forwards;
+        }
+
+        .success-logo {
+          font-size: clamp(85px, 16vw, 155px);
+          font-weight: 950;
+          letter-spacing: .2em;
+          background: linear-gradient(
+            180deg,
+            #fff,
+            #858990 40%,
+            #f5f5f5 55%,
+            #555b63 85%,
+            #ddd
+          );
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          text-shadow: 0 0 35px rgba(255,255,255,.12);
+        }
+
+        .success-logo span {
+          color: #a71925;
+          -webkit-text-fill-color: #a71925;
+        }
+
+        .success-line {
+          width: 0;
+          height: 2px;
+          margin: 20px auto;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            #a71925,
+            transparent
+          );
+          animation: successLine 1s ease .5s forwards;
+        }
+
+        .success-status {
+          color: #c02a36;
+          font-size: 12px;
+          font-weight: 900;
+          letter-spacing: .4em;
+          opacity: 0;
+          animation: successText .7s ease 1s forwards;
+        }
+
+        .success-content h1 {
+          margin: 22px 0 10px;
+          font-size: clamp(22px, 5vw, 34px);
+          opacity: 0;
+          animation: successText .7s ease 1.3s forwards;
+        }
+
+        .success-content p {
+          color: #999;
+          font-size: 14px;
+          opacity: 0;
+          animation: successText .7s ease 1.6s forwards;
+        }
+
+        .success-footer {
+          margin-top: 45px;
+          color: #666;
+          font-size: 9px;
+          letter-spacing: .3em;
+          opacity: 0;
+          animation: successText .7s ease 2s forwards;
+        }
+
+        .mix-login-success.stage-2 {
+          animation: successExit 1.1s ease forwards;
+        }
+
+        @keyframes successReveal {
+          to {
+            opacity: 1;
+            transform: scale(1);
+            filter: blur(0);
+          }
+        }
+
+        @keyframes successLine {
+          to { width: 100%; }
+        }
+
+        @keyframes successText {
+          to { opacity: 1; }
+        }
+
+        @keyframes successGlow {
+          from { transform: scale(.8); opacity: .5; }
+          to { transform: scale(1.3); opacity: 1; }
+        }
+
+        @keyframes successExit {
+          to {
+            opacity: 0;
+            transform: scale(1.12);
+            filter: blur(12px);
+            visibility: hidden;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .mix-login-success * {
+            animation-duration: .01ms !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+// المقدمة السينمائية السرية - تعمل عند فتح الموقع
 function ClassifiedIntro({ onFinish }) {
   const [stage, setStage] = React.useState(0);
 
@@ -1644,6 +1826,7 @@ function ClassifiedIntro({ onFinish }) {
 export default function App() {
   const [showIntro, setShowIntro] = React.useState(true);
   const finishIntro = React.useCallback(() => setShowIntro(false), []);
+
   return (
     <>
       <MixDashboard />
