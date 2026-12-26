@@ -59,6 +59,14 @@ function MixDashboard() {
   const [editIncome, setEditIncome] = useState('');
   const [editExpenses, setEditExpenses] = useState('');
   const [savingFinance, setSavingFinance] = useState(false);
+  const loginAudioRef = React.useRef(null);
+
+  function startLoginMusic() {
+    const audio = loginAudioRef.current;
+    if (!audio) return;
+    audio.volume = 0.42;
+    audio.play().catch(() => {});
+  }
 
   const [followers, setFollowers] = useState([]);
   const [followerName, setFollowerName] = useState('');
@@ -480,11 +488,14 @@ function MixDashboard() {
 
   if (loading) {
     return (
-      <main className="mix-login">
+      <main className="mix-login mix-auth-screen">
         <LoginSlideshow />
-        <div className="mix-login-card">
-          <div className="mix-logo">M<span>I</span>X</div>
+        <div className="mix-auth-vignette" />
+        <div className="mix-login-card mix-auth-card mix-auth-loading">
+          <div className="mix-auth-brand"><span className="mix-auth-mark">M<span>I</span>X</span><i /></div>
+          <small className="mix-auth-kicker">GANG MANAGEMENT SYSTEM</small>
           <h2>جاري الاتصال بنظام MIX...</h2>
+          <div className="mix-auth-loader"><span /></div>
         </div>
       </main>
     );
@@ -492,55 +503,47 @@ function MixDashboard() {
 
   if (!session || !role) {
     return (
-      <main className="mix-login">
+      <main className="mix-login mix-auth-screen">
         <LoginSlideshow />
-        <div className="mix-login-card">
-          <div className="mix-logo">M<span>I</span>X</div>
-          <small className="mix-kicker">GANG MANAGEMENT SYSTEM</small>
+        <div className="mix-auth-vignette" />
+        <div className="mix-auth-topline"><span> M I X </span><span>SECURE GANG NETWORK</span></div>
+        <section className="mix-login-card mix-auth-card" dir="rtl">
+          <div className="mix-auth-card-edge" />
+          <div className="mix-auth-brand">
+            <span className="mix-auth-mark">M<span>I</span>X</span>
+            <i />
+          </div>
+          <small className="mix-auth-kicker">GANG MANAGEMENT SYSTEM</small>
           <h1>تسجيل الدخول</h1>
-          <p>مرحباً بك في نظام MIX</p>
+          <p className="mix-auth-welcome">مرحباً بك في نظام <b>MIX</b></p>
+          <div className="mix-auth-divider"><span /></div>
 
-          <form onSubmit={login}>
-            <label>البريد الإلكتروني</label>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="البريد الإلكتروني"
-              required
-            />
+          <form onSubmit={e => { startLoginMusic(); login(e); }}>
+            <label htmlFor="mix-login-email">البريد الإلكتروني</label>
+            <div className="mix-auth-input-wrap"><span className="mix-auth-input-icon">✉</span>
+              <input id="mix-login-email" type="email" value={email}
+                onChange={e => setEmail(e.target.value)} placeholder="أدخل البريد الإلكتروني" required autoComplete="username" />
+            </div>
 
-            <label>كلمة المرور</label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="كلمة المرور"
-              required
-            />
+            <label htmlFor="mix-login-password">كلمة المرور</label>
+            <div className="mix-auth-input-wrap"><span className="mix-auth-input-icon">⌑</span>
+              <input id="mix-login-password" type="password" value={password}
+                onChange={e => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" required autoComplete="current-password" />
+            </div>
 
-            <button disabled={busy}>
-              {busy ? 'جاري الدخول...' : 'دخول النظام'}
+            <button className="mix-auth-submit" type="submit" disabled={busy} onClick={startLoginMusic}>
+              <span>{busy ? 'جاري التحقق من البيانات...' : 'دخول النظام'}</span><b>←</b>
             </button>
           </form>
 
-          {error && <div className="mix-error">{error}</div>}
-          <small className="mix-footer-text">AUTHORIZED ACCESS ONLY</small>
-        </div>
+          {error && <div className="mix-error mix-auth-error">{error}</div>}
+          <div className="mix-auth-foot"><span>AUTHORIZED ACCESS ONLY</span><span className="mix-auth-status"><i /> SECURE CONNECTION</span></div>
+        </section>
+        <div className="mix-auth-bottomline"><span>PRIVATE NETWORK</span><span>EST. MIX</span></div>
+        <audio ref={loginAudioRef} src="/audio/intro.mp4" loop preload="auto" />
       </main>
     );
   }
-
-  const totalBalance = members.reduce(
-    (s, m) => s + Number(m.balance || 0), 0
-  );
-  const totalIncome = members.reduce(
-    (s, m) => s + Number(m.income || 0), 0
-  );
-  const totalExpenses = members.reduce(
-    (s, m) => s + Number(m.expenses || 0), 0
-  );
-  const completed = tasks.filter(t => t.status === 'مكتملة').length;
 
   return (
     <div className="mix-app" dir="rtl">
