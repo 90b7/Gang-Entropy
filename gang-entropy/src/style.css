@@ -1,79 +1,172 @@
 
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap');
-
-*{box-sizing:border-box}
-body{margin:0;background:#090a0d;color:#eee;font-family:'IBM Plex Sans Arabic',sans-serif}
-button,input,select{font:inherit}
-button{cursor:pointer}
-.mix-app{min-height:100vh;display:flex;background:radial-gradient(ellipse at 75% 0%,#241014,transparent 35%),#090a0d}
-.mix-sidebar{width:255px;flex-shrink:0;background:#0e0f13;border-left:1px solid #282930;padding:28px 18px;display:flex;flex-direction:column;min-height:100vh}
-.mix-brand{text-align:center;padding:8px 0 40px;border-bottom:1px solid #282930}
-.mix-brand b,.mix-logo{font:700 52px Rajdhani;letter-spacing:9px;color:#eee}
-.mix-brand b span,.mix-logo span{color:#d42c3d}
-.mix-brand small{display:block;color:#777;letter-spacing:3px;font:600 10px Rajdhani}
-.mix-nav-title{padding:26px 12px 12px;color:#888;font-size:12px}
-.mix-sidebar>button,.mix-sidebar-bottom button{border:0;background:none;color:#999;padding:14px 13px;border-radius:8px;display:flex;align-items:center;gap:13px;text-align:right;font-size:14px;margin:3px 0}
-.mix-sidebar>button.active,.mix-sidebar>button:hover{background:#291317;color:white;border-right:3px solid #d42c3d}
-.mix-sidebar-bottom{margin-top:auto;border-top:1px solid #282930;padding-top:18px}
-.mix-sidebar-bottom span{color:#73c895;font-size:12px;padding:10px;display:block}
-.mix-main{flex:1;min-width:0;display:flex;flex-direction:column}
-.mix-header{height:90px;border-bottom:1px solid #282930;display:flex;align-items:center;justify-content:space-between;padding:0 35px}
-.mix-header small,.mix-hero small{font:600 11px Rajdhani;letter-spacing:2px;color:#aaa}
-.mix-header h2{font-size:19px;margin:4px 0}
-.mix-role{background:#191a20;border:1px solid #34353c;border-radius:30px;padding:9px 17px;font-size:12px}
-.mix-content{padding:32px 35px;flex:1}
-.mix-hero{min-height:215px;border:1px solid #49232a;border-radius:12px;background:linear-gradient(110deg,#171014,#251217,#111216);padding:35px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
-.mix-hero h1{font-size:35px;margin:12px 0}
-.mix-hero h1 span{font:700 48px Rajdhani;color:#d42c3d;letter-spacing:5px}
-.mix-hero p{color:#999;font-size:13px}
-.mix-hero strong{font:700 160px Rajdhani;color:#3a1a20}
-.mix-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:22px 0}
-.mix-stat,.mix-panel{background:#111216;border:1px solid #292a30;border-radius:11px}
-.mix-stat{padding:21px}
-.mix-stat small{display:block;color:#999;font-size:12px}
-.mix-stat strong{display:block;font:700 27px Rajdhani;margin-top:10px}
-.mix-panel{padding:22px;margin:22px 0}
-.mix-panel-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
-.mix-panel h3{font-size:16px;margin:0}
-.mix-add-form{display:flex;gap:8px;flex-wrap:wrap}
-.mix-add-form input,.mix-add-form select,.mix-table select,.mix-login input{background:#090a0d;border:1px solid #383940;border-radius:7px;color:#eee;padding:10px 12px;font-size:12px}
-.mix-add-form button,.mix-login form button{border:0;border-radius:7px;background:#c72b3b;color:white;padding:10px 15px;display:flex;align-items:center;gap:6px}
-.mix-table-wrap{overflow:auto}
-table{width:100%;border-collapse:collapse;white-space:nowrap}
-th{text-align:right;color:#888;font-size:11px;font-weight:500;padding:13px;border-bottom:1px solid #303137}
-td{padding:15px 13px;border-bottom:1px solid #24252b;font-size:13px;color:#ddd}
-tr:last-child td{border-bottom:0}
-.mix-delete{background:none;border:0;color:#e15a67}
-.mix-progress{height:9px;background:#292a30;border-radius:20px;overflow:hidden;margin:15px 0}
-.mix-progress span{display:block;height:100%;background:#c72b3b}
-.mix-alert{background:#35171b;color:#ffc2c7;padding:12px 16px;border-radius:8px;margin-bottom:18px}
-.mix-alert button{float:left;background:none;border:0;color:white;font-size:20px}
-.mix-main footer{padding:18px 35px;border-top:1px solid #282930;color:#777;font:600 10px Rajdhani;letter-spacing:2px}
-.mix-login{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#281117,#090a0d 70%)}
-.mix-login-card{width:min(420px,100%);background:#111216;border:1px solid #49232a;border-radius:14px;padding:38px;box-shadow:0 20px 80px #0008;text-align:center}
-.mix-login-card h1{font-size:24px;margin:16px 0 4px}
-.mix-login-card p{color:#999;font-size:13px;margin:8px 0 25px}
-.mix-login form{text-align:right;display:grid;gap:10px}
-.mix-login label{font-size:12px;color:#aaa;margin-top:8px}
-.mix-login input{width:100%;padding:13px}
-.mix-login form button{justify-content:center;padding:13px;margin-top:12px}
-.mix-footer-text{display:block;color:#777;font:600 10px Rajdhani;letter-spacing:2px;margin-top:25px}
-.mix-error{color:#ff929b;font-size:12px;margin-top:15px}
-.mix-menu{display:none}
-@media(max-width:900px){.mix-sidebar{width:220px}.mix-content{padding:22px}.mix-stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:650px){
-.mix-sidebar{position:fixed;z-index:5;right:-270px;top:0;height:100vh;width:260px;transition:right .2s}
-.mix-sidebar.open{right:0}
-.mix-header{padding:0 15px;height:78px;justify-content:flex-start;gap:12px}
-.mix-menu{display:block;background:none;border:0;color:#fff}
-.mix-role{margin-right:auto;font-size:11px}
-.mix-content{padding:15px}
-.mix-hero{padding:22px;min-height:170px}
-.mix-hero h1{font-size:26px}
-.mix-hero strong{font-size:95px}
-.mix-stats{gap:10px}
-.mix-stat{padding:15px}
-.mix-stat strong{font-size:22px}
-.mix-panel{padding:15px}
-.mix-panel-header{align-items:flex-start;flex-direction:column}
+/* MIX login slideshow + audio controls */
+.mix-login {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  background: #07080b;
+}
+.mix-login-slideshow {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(90, 12, 20, .32), transparent 55%),
+    linear-gradient(135deg, #090a0e, #16080c 55%, #050608);
+}
+.mix-login-slideshow img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .72;
+  filter: saturate(.72) contrast(1.08);
+  animation: mixMemberSlide 4.8s cubic-bezier(.2,.65,.25,1) both;
+}
+.mix-login-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(4,5,8,.84), rgba(4,5,8,.35) 50%, rgba(4,5,8,.84)),
+    linear-gradient(0deg, rgba(5,6,9,.9), rgba(5,6,9,.2) 55%, rgba(5,6,9,.7));
+  backdrop-filter: blur(2px);
+}
+.mix-login-card {
+  position: relative;
+  z-index: 2;
+  border: 1px solid rgba(190,160,95,.42);
+  background: rgba(8,10,14,.88);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 90px rgba(0,0,0,.65), 0 0 50px rgba(125,20,30,.12);
+}
+.mix-audio-hidden {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  left: -10px;
+  bottom: -10px;
+}
+.mix-volume-control {
+  position: fixed;
+  z-index: 1000002;
+  left: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+  padding: 10px 13px;
+  border: 1px solid rgba(190,160,95,.4);
+  border-radius: 12px;
+  color: #eee;
+  background: rgba(8,10,14,.88);
+  box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  backdrop-filter: blur(12px);
+  font: 600 12px Arial, sans-serif;
+}
+.mix-volume-control button {
+  border: 0;
+  background: transparent;
+  color: #d6bd83;
+  font-size: 17px;
+  cursor: pointer;
+  padding: 2px;
+}
+.mix-volume-control input {
+  width: 90px;
+  accent-color: #b69a5c;
+  cursor: pointer;
+}
+.mix-volume-control span {
+  min-width: 32px;
+  text-align: right;
+  color: #d6bd83;
+}
+.mix-access-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 999998;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #f4f4f4;
+  background:
+    radial-gradient(ellipse at center, rgba(130,17,29,.28), transparent 48%),
+    #030406;
+  animation: mixAccessFade 3.9s ease forwards;
+}
+.mix-access-grid {
+  position: absolute;
+  inset: -50%;
+  opacity: .18;
+  background-image:
+    linear-gradient(rgba(180,30,45,.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180,30,45,.18) 1px, transparent 1px);
+  background-size: 42px 42px;
+  transform: perspective(500px) rotateX(58deg) scale(1.8);
+  animation: mixGridMove 4s linear infinite;
+}
+.mix-access-card {
+  position: relative;
+  width: min(430px, calc(100vw - 38px));
+  padding: 45px 25px;
+  text-align: center;
+  border: 1px solid rgba(190,160,95,.55);
+  background: rgba(9,11,15,.9);
+  box-shadow: 0 0 80px rgba(150,15,30,.2);
+  animation: mixAccessReveal .75s cubic-bezier(.2,.8,.2,1) both;
+}
+.mix-access-card small {
+  color: #a9a9a9;
+  letter-spacing: .28em;
+  font: 10px Arial, sans-serif;
+}
+.mix-access-logo {
+  margin: 18px 0;
+  font: 900 clamp(65px, 13vw, 105px)/1 Arial, sans-serif;
+  letter-spacing: .18em;
+  color: #eee;
+  text-shadow: 0 0 28px rgba(255,255,255,.16);
+}
+.mix-access-logo span { color: #a71925; }
+.mix-access-card strong {
+  display: block;
+  color: #d6bd83;
+  font: 800 20px Arial, sans-serif;
+  letter-spacing: .2em;
+}
+.mix-access-card p {
+  margin: 12px 0 0;
+  color: #888;
+  font: 9px Arial, sans-serif;
+  letter-spacing: .22em;
+}
+.mix-access-line {
+  width: 0;
+  height: 2px;
+  margin: 24px auto 0;
+  background: linear-gradient(90deg, transparent, #a71925, #d6bd83, transparent);
+  animation: mixAccessLine 2s ease .4s forwards;
+}
+@keyframes mixMemberSlide {
+  0% { opacity: 0; transform: translateX(8%) scale(1.08); }
+  12% { opacity: .72; }
+  100% { opacity: .72; transform: translateX(-3%) scale(1); }
+}
+@keyframes mixAccessReveal {
+  from { opacity: 0; transform: translateY(28px) scale(.94); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes mixAccessLine { to { width: 85%; } }
+@keyframes mixGridMove { to { background-position: 0 42px, 42px 0; } }
+@keyframes mixAccessFade { 0%, 78% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@media (max-width: 600px) {
+  .mix-volume-control { left: 12px; bottom: 12px; min-width: 168px; padding: 8px 10px; }
+  .mix-volume-control input { width: 72px; }
+  .mix-login-card { max-width: calc(100% - 30px); }
 }
