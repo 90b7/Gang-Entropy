@@ -3,16 +3,28 @@ import { supabase } from './supabase';
 import {
   LayoutDashboard, Users, Wallet, ClipboardList,
   ChartNoAxesCombined, LogOut, Plus, Trash2, Menu, X,
-  Pencil, Save, XCircle
+  Pencil, Save, XCircle, UserPlus, CalendarCheck
 } from 'lucide-react';
 
 const pages = [
   ['home', 'الرئيسية', LayoutDashboard],
   ['members', 'الأعضاء', Users],
+  ['followers', 'التابعين', UserPlus],
+  ['attendance', 'التحضير', CalendarCheck],
   ['finance', 'البيانات المالية', Wallet],
   ['tasks', 'المهام', ClipboardList],
   ['reports', 'التقارير والإحصائيات', ChartNoAxesCombined]
 ];
+
+const attendanceStatuses = ['حاضر', 'غائب', 'متأخر', 'بعذر'];
+
+// تاريخ اليوم حسب توقيت جهاز المستخدم
+function todayDate() {
+  const d = new Date();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${month}-${day}`;
+}
 
 const money = n => new Intl.NumberFormat('en-US').format(Number(n) || 0);
 
@@ -46,6 +58,11 @@ export default function App() {
   const [editIncome, setEditIncome] = useState('');
   const [editExpenses, setEditExpenses] = useState('');
   const [savingFinance, setSavingFinance] = useState(false);
+
+  const [followers, setFollowers] = useState([]);
+  const [followerName, setFollowerName] = useState('');
+  const [editingType, setEditingType] = useState('member');
+  const [attendanceDate, setAttendanceDate] = useState(todayDate);
 
   const admin = role === 'admin';
 
@@ -93,7 +110,7 @@ export default function App() {
 
       setRole(normalizedRole);
 
-      const [membersResult, tasksResult] = await Promise.all([
+      const [membersResult, tasksResult, followersResult] = await Promise.all([
         supabase
           .from('mix_members')
           .select('*')
@@ -102,7 +119,12 @@ export default function App() {
         supabase
           .from('mix_tasks')
           .select('*')
-          .order('created_at', { ascending: false })
+          .order('created_at', { ascending: false }),
+
+        supabase
+          .from('mix_followers')
+          .select('*')
+          .order('created_at', { ascending: true })
       ]);
 
       if (membersResult.error) {
@@ -117,6 +139,13 @@ export default function App() {
         setError(`خطأ تحميل المهام: ${getErrorMessage(tasksResult.error)}`);
       } else {
         setTasks(tasksResult.data || []);
+      }
+
+      if (followersResult.error) {
+        console.error('MIX FOLLOWERS ERROR:', followersResult.error);
+        setError(`خطأ تحميل التابعين: ${getErrorMessage(followersResult.error)}`);
+      } else {
+        setFollowers(followersResult.data || []);
       }
 
       setLoading(false);
@@ -176,6 +205,7 @@ export default function App() {
         setRole('');
         setMembers([]);
         setTasks([]);
+        setFollowers([]);
         setEditingMember(null);
         setError('');
         setLoading(false);
@@ -229,6 +259,7 @@ export default function App() {
     setRole('');
     setMembers([]);
     setTasks([]);
+    setFollowers([]);
     setEditingMember(null);
     setError('');
   }
@@ -249,6 +280,27 @@ export default function App() {
       setError(`تعذر إضافة العضو: ${getErrorMessage(insertError)}`);
     } else {
       setMemberName('');
+      await refresh();
+    }
+  }
+
+  async function addFollower(e) {
+    e.preventDefault();
+    if (!admin || !followerName.trim()) return;
+
+    const { error: insertError } = await supabase
+      .from('mix_followers')
+      .insert({
+        name: followerName.trim(),
+        balance: 0,
+        income: 0,
+        expenses: 0
+      });
+
+    if (insertError) {
+      setError(`تعذر إضافة التابع: ${getErrorMessage(insertError)}`);
+    } else {
+      setFollowerName('');
       await refresh();
     }
   }
@@ -287,9 +339,10 @@ export default function App() {
     }
   }
 
-  function openFinanceEditor(member) {
+  function openFinanceEditor(member, type = 'member') {
     if (!admin) return;
 
+    setEditingType(type);
     setEditingMember(member);
     setEditBalance(String(member.balance ?? 0));
     setEditIncome(String(member.income ?? 0));
@@ -321,18 +374,26 @@ export default function App() {
     setSavingFinance(true);
     setError('');
 
-    const { error: updateError } = await supabase
-      .from('mix_members')
+    const { data: updated, error: updateError } = await supabase
+      .from(editingType === 'follower' ? 'mix_followers' : 'mix_members')
       .update({
         balance,
         income,
         expenses
       })
-      .eq('id', editingMember.id);
+      .eq('id', editingMember.id)
+      .select('id');
 
     if (updateError) {
       console.error('MIX FINANCE UPDATE ERROR:', updateError);
       setError(`تعذر حفظ البيانات المالية: ${getErrorMessage(updateError)}`);
+      setSavingFinance(false);
+      return;
+    }
+
+    // سياسات RLS قد تمنع التحديث دون إرجاع خطأ
+    if (editingType === 'follower' && !updated?.length) {
+      setError('لم يتم حفظ بيانات التابع. تحقق من صلاحيات الجدول في Supabase.');
       setSavingFinance(false);
       return;
     }
@@ -352,6 +413,24 @@ export default function App() {
 
     if (deleteError) {
       setError(`تعذر حذف العضو: ${getErrorMessage(deleteError)}`);
+    } else {
+      await refresh();
+    }
+  }
+
+  async function deleteFollower(id) {
+    if (!admin || !window.confirm('هل تريد حذف التابع؟')) return;
+
+    const { data: deleted, error: deleteError } = await supabase
+      .from('mix_followers')
+      .delete()
+      .eq('id', id)
+      .select('id');
+
+    if (deleteError) {
+      setError(`تعذر حذف التابع: ${getErrorMessage(deleteError)}`);
+    } else if (!deleted?.length) {
+      setError('لم يتم حذف التابع. تحقق من صلاحيات الجدول في Supabase.');
     } else {
       await refresh();
     }
@@ -585,6 +664,94 @@ export default function App() {
             </Panel>
           )}
 
+          {page === 'followers' && (
+            <Panel
+              title="التابعين"
+              action={admin && (
+                <form className="mix-add-form" onSubmit={addFollower}>
+                  <input
+                    value={followerName}
+                    onChange={e => setFollowerName(e.target.value)}
+                    placeholder="اسم التابع"
+                  />
+                  <button>
+                    <Plus size={16} /> إضافة تابع
+                  </button>
+                </form>
+              )}
+            >
+              <div className="mix-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>اسم التابع</th>
+                      <th>الرصيد</th>
+                      <th>الإيرادات</th>
+                      <th>المصروفات</th>
+                      {admin && <th>حذف</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {followers.map((f, i) => (
+                      <tr key={f.id}>
+                        <td>{i + 1}</td>
+                        <td>
+                          <div style={memberNameCellStyle}>
+                            <strong>{f.name}</strong>
+                            {admin && (
+                              <button
+                                type="button"
+                                style={editButtonStyle}
+                                onClick={() => openFinanceEditor(f, 'follower')}
+                                title="تعديل البيانات المالية"
+                              >
+                                <Pencil size={14} />
+                                تعديل
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                        <td>{money(f.balance)}</td>
+                        <td>{money(f.income)}</td>
+                        <td>{money(f.expenses)}</td>
+                        {admin && (
+                          <td>
+                            <button
+                              className="mix-delete"
+                              onClick={() => deleteFollower(f.id)}
+                              title="حذف التابع"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    {!followers.length && (
+                      <tr>
+                        <td colSpan={admin ? 6 : 5}>
+                          لا يوجد تابعين حتى الآن
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+          )}
+
+          {page === 'attendance' && (
+            <AttendancePage
+              members={members}
+              followers={followers}
+              admin={admin}
+              date={attendanceDate}
+              setDate={setAttendanceDate}
+              setError={setError}
+            />
+          )}
+
           {page === 'finance' && (
             <>
               <div className="mix-stats">
@@ -713,7 +880,11 @@ export default function App() {
             <div style={modalHeaderStyle}>
               <div>
                 <small style={{ color: '#b5a06a' }}>MIX FINANCIAL CONTROL</small>
-                <h2 style={{ margin: '8px 0 0' }}>تعديل بيانات العضو</h2>
+                <h2 style={{ margin: '8px 0 0' }}>
+                  {editingType === 'follower'
+                    ? 'تعديل بيانات التابع'
+                    : 'تعديل بيانات العضو'}
+                </h2>
                 <p style={{ color: '#a7a7a7', marginBottom: 0 }}>
                   {editingMember.name}
                 </p>
@@ -789,6 +960,186 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+function AttendancePage({ members, followers, admin, date, setDate, setError }) {
+  const [loaded, setLoaded] = useState({ date: '', records: {}, failed: false });
+  const [saving, setSaving] = useState({});
+  const [attempt, setAttempt] = useState(0);
+
+  const people = [
+    ...members.map(m => ({ ...m, type: 'member', typeLabel: 'عضو' })),
+    ...followers.map(f => ({ ...f, type: 'follower', typeLabel: 'تابع' }))
+  ];
+
+  const ready = loaded.date === date && !loaded.failed;
+  const failed = loaded.date === date && loaded.failed;
+
+  useEffect(() => {
+    let active = true;
+    setLoaded({ date: '', records: {}, failed: false });
+
+    async function loadAttendance() {
+      try {
+        const { data, error } = await supabase
+          .from('mix_attendance')
+          .select('person_type, person_id, status')
+          .eq('attendance_date', date);
+
+        if (error) throw error;
+        if (!active) return;
+
+        const records = {};
+        (data || []).forEach(r => {
+          records[`${r.person_type}:${r.person_id}`] = r.status;
+        });
+        setLoaded({ date, records, failed: false });
+      } catch (err) {
+        if (!active) return;
+        console.error('MIX ATTENDANCE LOAD ERROR:', err);
+        setError(`تعذر تحميل التحضير: ${getErrorMessage(err)}`);
+        setLoaded({ date, records: {}, failed: true });
+      }
+    }
+
+    loadAttendance();
+    return () => { active = false; };
+  }, [date, attempt]);
+
+  async function saveStatus(person, status) {
+    const key = `${person.type}:${person.id}`;
+    const savingKey = `${date}:${key}`;
+    if (!admin || !ready || saving[savingKey]) return;
+
+    setSaving(current => ({ ...current, [savingKey]: true }));
+    setError('');
+
+    const updateRecord = () => supabase
+      .from('mix_attendance')
+      .update({ status })
+      .eq('person_type', person.type)
+      .eq('person_id', person.id)
+      .eq('attendance_date', date)
+      .select('id');
+
+    try {
+      // تحديث سجل اليوم إن وجد، وإلا إضافة سجل جديد
+      let { data, error } = await updateRecord();
+      if (error) throw error;
+
+      if (!data?.length) {
+        const { error: insertError } = await supabase
+          .from('mix_attendance')
+          .insert({
+            person_type: person.type,
+            person_id: person.id,
+            attendance_date: date,
+            status
+          });
+
+        if (insertError?.code === '23505') {
+          // أضيف السجل في نفس اللحظة من جهاز آخر
+          ({ data, error } = await updateRecord());
+          if (error) throw error;
+          if (!data?.length) throw insertError;
+        } else if (insertError) {
+          throw insertError;
+        }
+      }
+
+      setLoaded(current => current.date === date
+        ? { ...current, records: { ...current.records, [key]: status } }
+        : current);
+    } catch (err) {
+      console.error('MIX ATTENDANCE SAVE ERROR:', err);
+      setError(`تعذر حفظ تحضير ${person.name}: ${getErrorMessage(err)}`);
+    } finally {
+      setSaving(current => ({ ...current, [savingKey]: false }));
+    }
+  }
+
+  const countOf = status => people.filter(
+    p => loaded.records[`${p.type}:${p.id}`] === status
+  ).length;
+
+  return (
+    <>
+      {ready && (
+        <div className="mix-stats">
+          {attendanceStatuses.map(s => (
+            <Stat key={s} title={s} value={countOf(s)} />
+          ))}
+        </div>
+      )}
+
+      <Panel
+        title="التحضير اليومي"
+        action={(
+          <label style={{ ...fieldLabelStyle, gridAutoFlow: 'column', alignItems: 'center' }}>
+            التاريخ
+            <input
+              type="date"
+              value={date}
+              onChange={e => e.target.value && setDate(e.target.value)}
+              style={{ ...financeInputStyle, width: 'auto', colorScheme: 'dark' }}
+            />
+          </label>
+        )}
+      >
+        {!ready && !failed && <p>جاري تحميل سجل التحضير...</p>}
+
+        {failed && (
+          <button
+            type="button"
+            style={editButtonStyle}
+            onClick={() => setAttempt(n => n + 1)}
+          >
+            إعادة المحاولة
+          </button>
+        )}
+
+        {ready && people.map(person => {
+          const key = `${person.type}:${person.id}`;
+          const current = loaded.records[key];
+          const isSaving = saving[`${date}:${key}`];
+
+          return (
+            <div key={key} style={attendanceRowStyle}>
+              <div style={memberNameCellStyle}>
+                <strong>{person.name}</strong>
+                <small style={typeBadgeStyle}>{person.typeLabel}</small>
+                {isSaving && <small>جاري الحفظ...</small>}
+                {!current && !isSaving && (
+                  <small style={{ color: '#a7a7a7' }}>لم يُسجَّل</small>
+                )}
+              </div>
+
+              {admin ? (
+                <div style={statusGroupStyle}>
+                  {attendanceStatuses.map(s => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={current === s}
+                      disabled={isSaving}
+                      onClick={() => saveStatus(person, s)}
+                      style={current === s ? activeStatusStyle : editButtonStyle}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                current && <span style={typeBadgeStyle}>{current}</span>
+              )}
+            </div>
+          );
+        })}
+
+        {ready && !people.length && <p>لا يوجد أعضاء أو تابعين حتى الآن</p>}
+      </Panel>
+    </>
   );
 }
 
@@ -875,6 +1226,35 @@ const editButtonStyle = {
   cursor: 'pointer',
   fontWeight: 600,
   whiteSpace: 'nowrap'
+};
+
+const attendanceRowStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  flexWrap: 'wrap',
+  gap: '12px',
+  padding: '14px 0',
+  borderBottom: '1px solid rgba(190, 160, 95, 0.18)'
+};
+
+const statusGroupStyle = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '8px'
+};
+
+const activeStatusStyle = {
+  ...editButtonStyle,
+  background: '#b69a5c',
+  color: '#111'
+};
+
+const typeBadgeStyle = {
+  padding: '3px 9px',
+  borderRadius: '20px',
+  border: '1px solid rgba(190, 160, 95, 0.35)',
+  color: '#d6bd83'
 };
 
 const modalOverlayStyle = {
