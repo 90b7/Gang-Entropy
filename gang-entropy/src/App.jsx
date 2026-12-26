@@ -1464,3 +1464,67 @@ const saveButtonStyle = { flex: 2, display: 'flex', alignItems: 'center', justif
 export default function App() {
   return <MixDashboard />;
 }
+/* ===== تصميم شاشة دخول MIX ===== */
+if (typeof document !== 'undefined' && !document.getElementById('mix-login-theme')) {
+  const style = document.createElement('style');
+  style.id = 'mix-login-theme';
+  style.textContent = `
+    html body .mix-login { padding-top: 90px !important; padding-bottom: 80px !important; }
+    html body .mix-login .mix-logo { display: none !important; }
+
+    html body .mix-login::after {
+      content: "MIX"; position: absolute; top: 22px; left: 30px; z-index: 4; direction: ltr;
+      font: 950 38px/1.15 Arial, sans-serif; letter-spacing: .18em; color: #f4f4f4;
+      border-bottom: 3px solid #b32637; text-shadow: 0 3px 18px #000;
+      transition: transform .25s, text-shadow .25s;
+    }
+    html body .mix-login::after:hover { transform: scale(1.06); text-shadow: 0 0 22px #c8283c; }
+
+    html body .mix-login::before {
+      content: "MIX • THE NEXT LEVEL"; position: absolute; top: 40px; right: 30px; z-index: 4;
+      direction: ltr; font: 600 10px Arial, sans-serif; letter-spacing: .28em; color: #ddd;
+    }
+
+    html body .mix-login .mix-login-slideshow {
+      transform: translate(var(--px, 0px), var(--py, 0px)) scale(1.04);
+      transition: transform .35s ease-out;
+    }
+    html body .mix-login .mix-login-photo { filter: brightness(.75) contrast(1.08) !important; }
+    html body .mix-login .mix-login-shade {
+      background:
+        radial-gradient(circle 240px at var(--mx, -500px) var(--my, -500px), rgba(190,28,48,.25), transparent),
+        radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.65)),
+        linear-gradient(135deg, rgba(130,14,30,.25), transparent 45%, rgba(130,14,30,.2)) !important;
+    }
+
+    html body .mix-login .mix-login-card {
+      background: linear-gradient(145deg, rgba(20,20,26,.45), rgba(8,8,12,.55), rgba(60,10,20,.42)) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      transition: border-color .3s, box-shadow .3s !important;
+    }
+    html body .mix-login .mix-login-card:hover {
+      border-color: rgba(200,50,70,.55) !important;
+      box-shadow: 0 30px 90px rgba(0,0,0,.7), 0 0 50px rgba(170,25,45,.3) !important;
+    }
+
+    @media (max-width: 640px) {
+      html body .mix-login::after { left: 18px; font-size: 28px; }
+      html body .mix-login::before { top: 32px; right: 16px; font-size: 8px; letter-spacing: .12em; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html body .mix-login .mix-login-slideshow { transform: none; transition: none; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  document.addEventListener('pointermove', e => {
+    const screen = e.pointerType === 'mouse' && document.querySelector('.mix-login');
+    if (!screen) return;
+    const r = screen.getBoundingClientRect();
+    screen.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    screen.style.setProperty('--my', `${e.clientY - r.top}px`);
+    screen.style.setProperty('--px', `${(0.5 - e.clientX / window.innerWidth) * 18}px`);
+    screen.style.setProperty('--py', `${(0.5 - e.clientY / window.innerHeight) * 14}px`);
+  });
+}
