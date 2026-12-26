@@ -1,5 +1,4 @@
-
-/* MIX login slideshow + audio controls */
+/* خلفية تسجيل الدخول المتحركة مع الحفاظ على نموذج الدخول الأصلي */
 .mix-login {
   position: relative;
   isolation: isolate;
@@ -10,37 +9,31 @@
 .mix-login-slideshow {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: 0;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(90, 12, 20, .32), transparent 55%),
-    linear-gradient(135deg, #090a0e, #16080c 55%, #050608);
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(90,12,20,.32), transparent 55%), #07080b;
 }
-.mix-login-slideshow img {
+.mix-login-slideshow .mix-login-photo {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   opacity: .72;
   filter: saturate(.72) contrast(1.08);
-  animation: mixMemberSlide 4.8s cubic-bezier(.2,.65,.25,1) both;
+  animation: mixMemberSlide 4.3s ease-in-out both;
 }
 .mix-login-shade {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, rgba(4,5,8,.84), rgba(4,5,8,.35) 50%, rgba(4,5,8,.84)),
-    linear-gradient(0deg, rgba(5,6,9,.9), rgba(5,6,9,.2) 55%, rgba(5,6,9,.7));
+  background: linear-gradient(90deg,rgba(4,5,8,.84),rgba(4,5,8,.35) 50%,rgba(4,5,8,.84)),linear-gradient(0deg,rgba(5,6,9,.9),rgba(5,6,9,.2) 55%,rgba(5,6,9,.7));
   backdrop-filter: blur(2px);
 }
-.mix-login-card {
+.mix-login > .mix-login-card {
   position: relative;
   z-index: 2;
-  border: 1px solid rgba(190,160,95,.42);
-  background: rgba(8,10,14,.88);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 24px 90px rgba(0,0,0,.65), 0 0 50px rgba(125,20,30,.12);
 }
 .mix-audio-hidden {
   position: fixed;
@@ -154,9 +147,9 @@
   animation: mixAccessLine 2s ease .4s forwards;
 }
 @keyframes mixMemberSlide {
-  0% { opacity: 0; transform: translateX(8%) scale(1.08); }
-  12% { opacity: .72; }
-  100% { opacity: .72; transform: translateX(-3%) scale(1); }
+  0% { opacity: 0; transform: translateX(10%) scale(1.08); }
+  15% { opacity: .72; }
+  100% { opacity: .72; transform: translateX(-4%) scale(1); }
 }
 @keyframes mixAccessReveal {
   from { opacity: 0; transform: translateY(28px) scale(.94); filter: blur(8px); }
