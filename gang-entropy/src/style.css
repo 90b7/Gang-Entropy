@@ -1,10 +1,8 @@
-/* خلفية تسجيل الدخول المتحركة مع الحفاظ على نموذج الدخول الأصلي */
+/* خلفية صور متحركة فقط؛ لا تغيّر تصميم نموذج الدخول الأصلي */
 .mix-login {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 100vh;
-  background: #07080b;
 }
 .mix-login-slideshow {
   position: absolute;
@@ -12,154 +10,29 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 45%, rgba(90,12,20,.32), transparent 55%), #07080b;
+  background: #08090c;
 }
-.mix-login-slideshow .mix-login-photo {
+.mix-login-photo {
   position: absolute;
   inset: 0;
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: .72;
-  filter: saturate(.72) contrast(1.08);
-  animation: mixMemberSlide 4.3s ease-in-out both;
+  opacity: .68;
+  filter: saturate(.78) contrast(1.08);
+  animation: mixLoginPhotoMove 4.3s ease both;
 }
 .mix-login-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg,rgba(4,5,8,.84),rgba(4,5,8,.35) 50%,rgba(4,5,8,.84)),linear-gradient(0deg,rgba(5,6,9,.9),rgba(5,6,9,.2) 55%,rgba(5,6,9,.7));
-  backdrop-filter: blur(2px);
+  background: linear-gradient(90deg, rgba(5,6,9,.82), rgba(5,6,9,.34) 50%, rgba(5,6,9,.82)), linear-gradient(0deg, rgba(5,6,9,.78), rgba(5,6,9,.16) 55%, rgba(5,6,9,.58));
 }
 .mix-login > .mix-login-card {
   position: relative;
   z-index: 2;
 }
-.mix-audio-hidden {
-  position: fixed;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-  left: -10px;
-  bottom: -10px;
-}
-.mix-volume-control {
-  position: fixed;
-  z-index: 1000002;
-  left: 20px;
-  bottom: 20px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 190px;
-  padding: 10px 13px;
-  border: 1px solid rgba(190,160,95,.4);
-  border-radius: 12px;
-  color: #eee;
-  background: rgba(8,10,14,.88);
-  box-shadow: 0 8px 30px rgba(0,0,0,.35);
-  backdrop-filter: blur(12px);
-  font: 600 12px Arial, sans-serif;
-}
-.mix-volume-control button {
-  border: 0;
-  background: transparent;
-  color: #d6bd83;
-  font-size: 17px;
-  cursor: pointer;
-  padding: 2px;
-}
-.mix-volume-control input {
-  width: 90px;
-  accent-color: #b69a5c;
-  cursor: pointer;
-}
-.mix-volume-control span {
-  min-width: 32px;
-  text-align: right;
-  color: #d6bd83;
-}
-.mix-access-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 999998;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  color: #f4f4f4;
-  background:
-    radial-gradient(ellipse at center, rgba(130,17,29,.28), transparent 48%),
-    #030406;
-  animation: mixAccessFade 3.9s ease forwards;
-}
-.mix-access-grid {
-  position: absolute;
-  inset: -50%;
-  opacity: .18;
-  background-image:
-    linear-gradient(rgba(180,30,45,.18) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(180,30,45,.18) 1px, transparent 1px);
-  background-size: 42px 42px;
-  transform: perspective(500px) rotateX(58deg) scale(1.8);
-  animation: mixGridMove 4s linear infinite;
-}
-.mix-access-card {
-  position: relative;
-  width: min(430px, calc(100vw - 38px));
-  padding: 45px 25px;
-  text-align: center;
-  border: 1px solid rgba(190,160,95,.55);
-  background: rgba(9,11,15,.9);
-  box-shadow: 0 0 80px rgba(150,15,30,.2);
-  animation: mixAccessReveal .75s cubic-bezier(.2,.8,.2,1) both;
-}
-.mix-access-card small {
-  color: #a9a9a9;
-  letter-spacing: .28em;
-  font: 10px Arial, sans-serif;
-}
-.mix-access-logo {
-  margin: 18px 0;
-  font: 900 clamp(65px, 13vw, 105px)/1 Arial, sans-serif;
-  letter-spacing: .18em;
-  color: #eee;
-  text-shadow: 0 0 28px rgba(255,255,255,.16);
-}
-.mix-access-logo span { color: #a71925; }
-.mix-access-card strong {
-  display: block;
-  color: #d6bd83;
-  font: 800 20px Arial, sans-serif;
-  letter-spacing: .2em;
-}
-.mix-access-card p {
-  margin: 12px 0 0;
-  color: #888;
-  font: 9px Arial, sans-serif;
-  letter-spacing: .22em;
-}
-.mix-access-line {
-  width: 0;
-  height: 2px;
-  margin: 24px auto 0;
-  background: linear-gradient(90deg, transparent, #a71925, #d6bd83, transparent);
-  animation: mixAccessLine 2s ease .4s forwards;
-}
-@keyframes mixMemberSlide {
-  0% { opacity: 0; transform: translateX(10%) scale(1.08); }
-  15% { opacity: .72; }
-  100% { opacity: .72; transform: translateX(-4%) scale(1); }
-}
-@keyframes mixAccessReveal {
-  from { opacity: 0; transform: translateY(28px) scale(.94); filter: blur(8px); }
-  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-}
-@keyframes mixAccessLine { to { width: 85%; } }
-@keyframes mixGridMove { to { background-position: 0 42px, 42px 0; } }
-@keyframes mixAccessFade { 0%, 78% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-@media (max-width: 600px) {
-  .mix-volume-control { left: 12px; bottom: 12px; min-width: 168px; padding: 8px 10px; }
-  .mix-volume-control input { width: 72px; }
-  .mix-login-card { max-width: calc(100% - 30px); }
+@keyframes mixLoginPhotoMove {
+  from { opacity: 0; transform: translateX(8%) scale(1.07); }
+  18% { opacity: .68; }
+  to { opacity: .68; transform: translateX(-3%) scale(1); }
 }
