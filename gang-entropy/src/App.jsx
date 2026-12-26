@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import {
   LayoutDashboard, Users, Wallet, ClipboardList,
   ChartNoAxesCombined, LogOut, Plus, Trash2, Menu, X,
-  Pencil, Save, XCircle, UserPlus, CalendarCheck
+  Pencil, Save, XCircle, UserPlus, CalendarCheck, Settings
 } from 'lucide-react';
 
 const pages = [
@@ -13,7 +13,8 @@ const pages = [
   ['attendance', 'التحضير', CalendarCheck],
   ['finance', 'البيانات المالية', Wallet],
   ['tasks', 'المهام', ClipboardList],
-  ['reports', 'التقارير والإحصائيات', ChartNoAxesCombined]
+  ['reports', 'التقارير والإحصائيات', ChartNoAxesCombined],
+  ['appearance', 'المظهر والصوت', Settings]
 ];
 
 const attendanceStatuses = ['حاضر', 'غائب', 'متأخر', 'بعذر'];
@@ -59,19 +60,20 @@ function MixDashboard() {
   const [editIncome, setEditIncome] = useState('');
   const [editExpenses, setEditExpenses] = useState('');
   const [savingFinance, setSavingFinance] = useState(false);
-  const loginAudioRef = React.useRef(null);
-
-  function startLoginMusic() {
-    const audio = loginAudioRef.current;
-    if (!audio) return;
-    audio.volume = 0.42;
-    audio.play().catch(() => {});
-  }
 
   const [followers, setFollowers] = useState([]);
   const [followerName, setFollowerName] = useState('');
   const [editingType, setEditingType] = useState('member');
   const [attendanceDate, setAttendanceDate] = useState(todayDate);
+  const [volume, setVolume] = useState(65);
+  const [muted, setMuted] = useState(false);
+  const audioRef = React.useRef(null);
+  const [showLoginIntro, setShowLoginIntro] = useState(false);
+  const [siteSettings, setSiteSettings] = useState({ background_url: '', music_url: '', background_x: 50, background_y: 50, background_zoom: 100, volume: 65 });
+  const [backgroundFile, setBackgroundFile] = useState(null);
+  const [musicFile, setMusicFile] = useState(null);
+  const [previewBackground, setPreviewBackground] = useState('');
+  const [savingAppearance, setSavingAppearance] = useState(false);
 
   const admin = role === 'admin';
 
@@ -118,6 +120,9 @@ function MixDashboard() {
       }
 
       setRole(normalizedRole);
+
+      const { data: appearance } = await supabase.from('mix_site_settings').select('settings').eq('id', 'global').maybeSingle();
+      if (appearance?.settings) { setSiteSettings(old => ({ ...old, ...appearance.settings })); if (Number.isFinite(Number(appearance.settings.volume))) setVolume(Number(appearance.settings.volume)); }
 
       const [membersResult, tasksResult, followersResult] = await Promise.all([
         supabase
@@ -177,6 +182,11 @@ function MixDashboard() {
     let active = true;
 
     async function initialize() {
+      const { data: publicAppearance } = await supabase.from('mix_site_settings').select('settings').eq('id', 'global').maybeSingle();
+      if (active && publicAppearance?.settings) {
+        setSiteSettings(old => ({ ...old, ...publicAppearance.settings }));
+        if (Number.isFinite(Number(publicAppearance.settings.volume))) setVolume(Number(publicAppearance.settings.volume));
+      }
       const { data, error: sessionError } = await supabase.auth.getSession();
 
       if (!active) return;
@@ -486,67 +496,118 @@ function MixDashboard() {
     }
   }
 
+  async function saveAppearance(e) {
+    e.preventDefault();
+    if (!admin || savingAppearance) return;
+    setSavingAppearance(true);
+    setError('');
+    try {
+      let next = { ...siteSettings };
+      if (backgroundFile) {
+        const path = `backgrounds/mix-${Date.now()}-${backgroundFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
+        const { error: uploadError } = await supabase.storage.from('mix-assets').upload(path, backgroundFile, { upsert: true });
+        if (uploadError) throw uploadError;
+        next.background_url = supabase.storage.from('mix-assets').getPublicUrl(path).data.publicUrl;
+      }
+      if (musicFile) {
+        const path = `music/mix-${Date.now()}-${musicFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
+        const { error: uploadError } = await supabase.storage.from('mix-assets').upload(path, musicFile, { upsert: true });
+        if (uploadError) throw uploadError;
+        next.music_url = supabase.storage.from('mix-assets').getPublicUrl(path).data.publicUrl;
+      }
+      const { error: saveError } = await supabase.from('mix_site_settings').upsert({ id: 'global', settings: next });
+      if (saveError) throw saveError;
+      setSiteSettings(next);
+      setBackgroundFile(null);
+      setMusicFile(null);
+      setPreviewBackground('');
+      setError('تم حفظ إعدادات MIX وتطبيقها بنجاح.');
+    } catch (err) {
+      setError(`تعذر حفظ إعدادات المظهر: ${getErrorMessage(err)}`);
+    } finally {
+      setSavingAppearance(false);
+    }
+  }
+
   if (loading) {
     return (
-      <main className="mix-login mix-auth-screen">
-        <LoginSlideshow />
-        <div className="mix-auth-vignette" />
-        <div className="mix-login-card mix-auth-card mix-auth-loading">
-          <div className="mix-auth-brand"><span className="mix-auth-mark">M<span>I</span>X</span><i /></div>
-          <small className="mix-auth-kicker">GANG MANAGEMENT SYSTEM</small>
+      <>
+        <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
+        <main className="mix-login">
+          <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
+          <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+        <div className="mix-login-card">
+          <div className="mix-logo">M<span>I</span>X</div>
           <h2>جاري الاتصال بنظام MIX...</h2>
-          <div className="mix-auth-loader"><span /></div>
         </div>
-      </main>
+        </main>
+      </>
     );
   }
 
   if (!session || !role) {
     return (
-      <main className="mix-login mix-auth-screen">
-        <LoginSlideshow />
-        <div className="mix-auth-vignette" />
-        <div className="mix-auth-topline"><span> M I X </span><span>SECURE GANG NETWORK</span></div>
-        <section className="mix-login-card mix-auth-card" dir="rtl">
-          <div className="mix-auth-card-edge" />
-          <div className="mix-auth-brand">
-            <span className="mix-auth-mark">M<span>I</span>X</span>
-            <i />
-          </div>
-          <small className="mix-auth-kicker">GANG MANAGEMENT SYSTEM</small>
+      <>
+        <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
+        <main className="mix-login">
+          <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
+          <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+        <div className="mix-login-card">
+          <div className="mix-logo">M<span>I</span>X</div>
+          <small className="mix-kicker">GANG MANAGEMENT SYSTEM</small>
           <h1>تسجيل الدخول</h1>
-          <p className="mix-auth-welcome">مرحباً بك في نظام <b>MIX</b></p>
-          <div className="mix-auth-divider"><span /></div>
+          <p>مرحباً بك في نظام MIX</p>
 
-          <form onSubmit={e => { startLoginMusic(); login(e); }}>
-            <label htmlFor="mix-login-email">البريد الإلكتروني</label>
-            <div className="mix-auth-input-wrap"><span className="mix-auth-input-icon">✉</span>
-              <input id="mix-login-email" type="email" value={email}
-                onChange={e => setEmail(e.target.value)} placeholder="أدخل البريد الإلكتروني" required autoComplete="username" />
-            </div>
+          <form onSubmit={login}>
+            <label>البريد الإلكتروني</label>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="البريد الإلكتروني"
+              required
+            />
 
-            <label htmlFor="mix-login-password">كلمة المرور</label>
-            <div className="mix-auth-input-wrap"><span className="mix-auth-input-icon">⌑</span>
-              <input id="mix-login-password" type="password" value={password}
-                onChange={e => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" required autoComplete="current-password" />
-            </div>
+            <label>كلمة المرور</label>
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="كلمة المرور"
+              required
+            />
 
-            <button className="mix-auth-submit" type="submit" disabled={busy} onClick={startLoginMusic}>
-              <span>{busy ? 'جاري التحقق من البيانات...' : 'دخول النظام'}</span><b>←</b>
+            <button disabled={busy}>
+              {busy ? 'جاري الدخول...' : 'دخول النظام'}
             </button>
           </form>
 
-          {error && <div className="mix-error mix-auth-error">{error}</div>}
-          <div className="mix-auth-foot"><span>AUTHORIZED ACCESS ONLY</span><span className="mix-auth-status"><i /> SECURE CONNECTION</span></div>
-        </section>
-        <div className="mix-auth-bottomline"><span>PRIVATE NETWORK</span><span>EST. MIX</span></div>
-        <audio ref={loginAudioRef} src="/audio/intro.mp4" loop preload="auto" />
-      </main>
+          {error && <div className="mix-error">{error}</div>}
+          <small className="mix-footer-text">AUTHORIZED ACCESS ONLY</small>
+        </div>
+        </main>
+      </>
     );
   }
 
+  const totalBalance = members.reduce(
+    (s, m) => s + Number(m.balance || 0), 0
+  );
+  const totalIncome = members.reduce(
+    (s, m) => s + Number(m.income || 0), 0
+  );
+  const totalExpenses = members.reduce(
+    (s, m) => s + Number(m.expenses || 0), 0
+  );
+  const completed = tasks.filter(t => t.status === 'مكتملة').length;
+
   return (
+    <>
+    <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
+    <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+    {showLoginIntro && <LoginSuccessIntro onFinish={() => setShowLoginIntro(false)} />}
     <div className="mix-app" dir="rtl">
+      <style>{`.mix-appearance-form{width:100%}.mix-appearance-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.mix-appearance-controls{display:grid;gap:11px}.mix-appearance-controls label{color:#d6d6d6;font-size:13px}.mix-appearance-controls input[type=file]{padding:10px;background:#101014;border:1px solid #373037;border-radius:8px;color:#ddd}.mix-appearance-controls input[type=range]{width:100%;accent-color:#b21f32}.mix-appearance-controls button{padding:13px;border:0;border-radius:9px;background:linear-gradient(120deg,#a71925,#5b1019);color:white;font-weight:800;cursor:pointer}.mix-appearance-preview{height:290px;position:relative;overflow:hidden;border:1px solid rgba(180,35,50,.5);border-radius:12px;background:#08080b;display:grid;place-items:center}.mix-appearance-preview small{position:absolute;z-index:2;top:10px;right:12px;background:#000a;padding:5px 9px;border-radius:5px}.mix-appearance-preview img{width:100%;height:100%;object-fit:cover}.mix-preview-empty{font-size:64px;letter-spacing:14px;color:#aaa}@media(max-width:700px){.mix-appearance-grid{grid-template-columns:1fr}.mix-appearance-preview{height:210px}}`}</style>
       <aside className={`mix-sidebar ${menu ? 'open' : ''}`}>
         <div className="mix-brand">
           <b>M<span>I</span>X</b>
@@ -555,7 +616,7 @@ function MixDashboard() {
 
         <div className="mix-nav-title">القائمة الرئيسية</div>
 
-        {pages.map(([id, label, Icon]) => (
+        {pages.filter(([id]) => id !== 'appearance' || admin).map(([id, label, Icon]) => (
           <button
             key={id}
             className={page === id ? 'active' : ''}
@@ -890,6 +951,34 @@ function MixDashboard() {
             </Panel>
           )}
 
+          {page === 'appearance' && admin && (
+            <Panel title="إعدادات مظهر وصوت MIX">
+              <form className="mix-appearance-form" onSubmit={saveAppearance}>
+                <div className="mix-appearance-grid">
+                  <div className="mix-appearance-controls">
+                    <label>رفع صورة خلفية شاشة الدخول</label>
+                    <input type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0]; setBackgroundFile(f || null); setPreviewBackground(f ? URL.createObjectURL(f) : ''); }} />
+                    <label>تكبير الصورة: {siteSettings.background_zoom}%</label>
+                    <input type="range" min="100" max="180" value={siteSettings.background_zoom} onChange={e => setSiteSettings(v => ({ ...v, background_zoom: Number(e.target.value) }))} />
+                    <label>تحريك أفقي: {siteSettings.background_x}%</label>
+                    <input type="range" min="0" max="100" value={siteSettings.background_x} onChange={e => setSiteSettings(v => ({ ...v, background_x: Number(e.target.value) }))} />
+                    <label>تحريك عمودي: {siteSettings.background_y}%</label>
+                    <input type="range" min="0" max="100" value={siteSettings.background_y} onChange={e => setSiteSettings(v => ({ ...v, background_y: Number(e.target.value) }))} />
+                    <label>رفع مقطع موسيقي جديد</label>
+                    <input type="file" accept="audio/*" onChange={e => setMusicFile(e.target.files?.[0] || null)} />
+                    <label>مستوى الصوت: {siteSettings.volume ?? volume}%</label>
+                    <input type="range" min="0" max="100" value={siteSettings.volume ?? volume} onChange={e => { const v = Number(e.target.value); setSiteSettings(x => ({ ...x, volume: v })); setVolume(v); }} />
+                    <button type="submit" disabled={savingAppearance}>{savingAppearance ? 'جاري الحفظ...' : 'حفظ وتطبيق الإعدادات'}</button>
+                  </div>
+                  <div className="mix-appearance-preview">
+                    <small>معاينة الخلفية</small>
+                    {(previewBackground || siteSettings.background_url) ? <img src={previewBackground || siteSettings.background_url} alt="معاينة خلفية MIX" style={{ objectPosition: `${siteSettings.background_x}% ${siteSettings.background_y}%`, transform: `scale(${siteSettings.background_zoom / 100})` }} /> : <div className="mix-preview-empty">MIX</div>}
+                  </div>
+                </div>
+              </form>
+            </Panel>
+          )}
+
           {page === 'reports' && (
             <>
               <div className="mix-stats">
@@ -1015,6 +1104,112 @@ function MixDashboard() {
           </form>
         </div>
       )}
+    </div>
+    </>
+  );
+}
+
+
+function AudioLayer({ audioRef, session, volume, muted, musicUrl }) {
+  React.useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = muted ? 0 : Math.max(0, Math.min(100, volume)) / 100;
+    audio.muted = muted;
+    const attempt = audio.play();
+    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
+  }, [session, volume, muted, musicUrl, audioRef]);
+
+  return musicUrl ? (
+    <audio ref={audioRef} className="mix-audio-hidden" src={musicUrl} loop preload="auto" />
+  ) : (
+    <video ref={audioRef} className="mix-audio-hidden" src={session ? '/audio/access.mp4' : '/audio/intro.mp4'} loop playsInline preload="auto" aria-hidden="true" />
+  );
+}
+
+function VolumeControl({ volume, setVolume, muted, setMuted }) {
+  return (
+    <div className="mix-volume-control" dir="ltr">
+      <button type="button" onClick={() => setMuted(v => !v)} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>
+        {muted || Number(volume) === 0 ? '🔇' : '🔊'}
+      </button>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        value={volume}
+        onChange={e => setVolume(Number(e.target.value))}
+        aria-label="مستوى الصوت"
+      />
+      <span>{muted ? '0' : volume}%</span>
+    </div>
+  );
+}
+
+function LoginSlideshow({ backgroundUrl, backgroundX = 50, backgroundY = 50, backgroundZoom = 100 }) {
+  const total = 30;
+  const [current, setCurrent] = React.useState(1);
+  const [failed, setFailed] = React.useState([]);
+
+  React.useEffect(() => {
+    let active = true;
+    let timer;
+
+    const findAndShowNext = (from) => {
+      let checked = 0;
+      const tryImage = (candidate) => {
+        if (!active || checked >= total) return;
+        const number = ((candidate - 1) % total) + 1;
+        checked += 1;
+        if (failed.includes(number) || number === current) {
+          tryImage(number + 1);
+          return;
+        }
+        const image = new Image();
+        image.onload = () => {
+          if (!active) return;
+          setCurrent(number);
+        };
+        image.onerror = () => {
+          if (!active) return;
+          setFailed(old => old.includes(number) ? old : [...old, number]);
+          tryImage(number + 1);
+        };
+        image.src = `/members/${number}.jpg`;
+      };
+      tryImage(from);
+    };
+
+    timer = window.setInterval(() => findAndShowNext(current + 1), 4300);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [current, failed]);
+
+  return (
+    <div className="mix-login-slideshow" aria-hidden="true" style={backgroundUrl ? { backgroundImage: `url(${backgroundUrl})`, backgroundSize: `${backgroundZoom}%`, backgroundPosition: `${backgroundX}% ${backgroundY}%` } : undefined}>
+      {!backgroundUrl && <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />}
+      <div className="mix-login-shade" />
+    </div>
+  );
+}
+
+function LoginSuccessIntro({ onFinish }) {
+  React.useEffect(() => {
+    const timer = window.setTimeout(onFinish, 3900);
+    return () => window.clearTimeout(timer);
+  }, [onFinish]);
+  return (
+    <div className="mix-access-intro">
+      <div className="mix-access-grid" />
+      <div className="mix-access-card">
+        <small>SECURE AUTHENTICATION</small>
+        <div className="mix-access-logo">MI<span>X</span></div>
+        <strong>ACCESS GRANTED</strong>
+        <p>WELCOME TO MIX OPERATIONS</p>
+        <div className="mix-access-line" />
+      </div>
     </div>
   );
 }
@@ -1520,48 +1715,6 @@ const saveButtonStyle = {
 };
 
 // المقدمة السينمائية السرية - تعمل مرة عند فتح الموقع
-
-
-// خلفية متحركة لتسجيل الدخول؛ بطاقة الدخول الأصلية تبقى كما هي.
-function LoginSlideshow() {
-  const totalImages = 30;
-  const [current, setCurrent] = React.useState(1);
-  const currentRef = React.useRef(1);
-
-  React.useEffect(() => {
-    let stopped = false;
-    let timer;
-
-    const advance = async () => {
-      for (let step = 1; step <= totalImages; step++) {
-        const candidate = ((currentRef.current - 1 + step) % totalImages) + 1;
-        const image = new Image();
-        const loaded = await new Promise(resolve => {
-          image.onload = () => resolve(true);
-          image.onerror = () => resolve(false);
-          image.src = `/members/${candidate}.jpg`;
-        });
-        if (stopped) return;
-        if (loaded) {
-          currentRef.current = candidate;
-          setCurrent(candidate);
-          return;
-        }
-      }
-    };
-
-    timer = window.setInterval(advance, 4300);
-    return () => { stopped = true; window.clearInterval(timer); };
-  }, []);
-
-  return (
-    <div className="mix-login-slideshow" aria-hidden="true">
-      <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />
-      <div className="mix-login-shade" />
-    </div>
-  );
-}
-
 function ClassifiedIntro({ onFinish }) {
   const [stage, setStage] = React.useState(0);
 
