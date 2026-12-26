@@ -1,9 +1,11 @@
+
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import {
   LayoutDashboard, Users, Wallet, ClipboardList,
   ChartNoAxesCombined, LogOut, Plus, Trash2, Menu, X,
-  Pencil, Save, XCircle, UserPlus, CalendarCheck, Settings
+  Pencil, Save, XCircle, UserPlus, CalendarCheck, Settings,
+  Volume2, VolumeX
 } from 'lucide-react';
 
 const pages = [
@@ -19,24 +21,16 @@ const pages = [
 
 const attendanceStatuses = ['حاضر', 'غائب', 'متأخر', 'بعذر'];
 
-// تاريخ اليوم حسب توقيت جهاز المستخدم
 function todayDate() {
   const d = new Date();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${month}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 const money = n => new Intl.NumberFormat('en-US').format(Number(n) || 0);
 
 function getErrorMessage(error) {
   if (!error) return 'خطأ غير معروف';
-  return [
-    error.message,
-    error.details,
-    error.hint,
-    error.code ? `Code: ${error.code}` : ''
-  ].filter(Boolean).join(' — ');
+  return [error.message, error.details, error.hint, error.code ? `Code: ${error.code}` : ''].filter(Boolean).join(' — ');
 }
 
 function MixDashboard() {
@@ -65,11 +59,20 @@ function MixDashboard() {
   const [followerName, setFollowerName] = useState('');
   const [editingType, setEditingType] = useState('member');
   const [attendanceDate, setAttendanceDate] = useState(todayDate);
+
   const [volume, setVolume] = useState(65);
   const [muted, setMuted] = useState(false);
   const audioRef = React.useRef(null);
-  const [showLoginIntro, setShowLoginIntro] = useState(false);
-  const [siteSettings, setSiteSettings] = useState({ background_url: '', music_url: '', background_x: 50, background_y: 50, background_zoom: 100, volume: 65 });
+
+  const [siteSettings, setSiteSettings] = useState({
+    background_url: '',
+    music_url: '',
+    background_x: 50,
+    background_y: 50,
+    background_zoom: 100,
+    volume: 65
+  });
+
   const [backgroundFile, setBackgroundFile] = useState(null);
   const [musicFile, setMusicFile] = useState(null);
   const [previewBackground, setPreviewBackground] = useState('');
@@ -94,12 +97,7 @@ function MixDashboard() {
         .eq('user_id', user.id)
         .maybeSingle();
 
-      if (accessError) {
-        console.error('MIX ACCESS ERROR:', accessError);
-        setError(`تعذر قراءة صلاحيات الحساب: ${getErrorMessage(accessError)}`);
-        setLoading(false);
-        return false;
-      }
+      if (accessError) throw accessError;
 
       if (!access) {
         setRole('');
@@ -108,9 +106,7 @@ function MixDashboard() {
         return false;
       }
 
-      const normalizedRole = String(access.role || '')
-        .trim()
-        .toLowerCase();
+      const normalizedRole = String(access.role || '').trim().toLowerCase();
 
       if (!['admin', 'member'].includes(normalizedRole)) {
         setRole('');
@@ -121,47 +117,32 @@ function MixDashboard() {
 
       setRole(normalizedRole);
 
-      const { data: appearance } = await supabase.from('mix_site_settings').select('settings').eq('id', 'global').maybeSingle();
-      if (appearance?.settings) { setSiteSettings(old => ({ ...old, ...appearance.settings })); if (Number.isFinite(Number(appearance.settings.volume))) setVolume(Number(appearance.settings.volume)); }
+      const { data: appearance } = await supabase
+        .from('mix_site_settings')
+        .select('settings')
+        .eq('id', 'global')
+        .maybeSingle();
+
+      if (appearance?.settings) {
+        setSiteSettings(old => ({ ...old, ...appearance.settings }));
+        if (Number.isFinite(Number(appearance.settings.volume))) {
+          setVolume(Number(appearance.settings.volume));
+        }
+      }
 
       const [membersResult, tasksResult, followersResult] = await Promise.all([
-        supabase
-          .from('mix_members')
-          .select('*')
-          .order('created_at', { ascending: true }),
-
-        supabase
-          .from('mix_tasks')
-          .select('*')
-          .order('created_at', { ascending: false }),
-
-        supabase
-          .from('mix_followers')
-          .select('*')
-          .order('created_at', { ascending: true })
+        supabase.from('mix_members').select('*').order('created_at', { ascending: true }),
+        supabase.from('mix_tasks').select('*').order('created_at', { ascending: false }),
+        supabase.from('mix_followers').select('*').order('created_at', { ascending: true })
       ]);
 
-      if (membersResult.error) {
-        console.error('MIX MEMBERS ERROR:', membersResult.error);
-        setError(`خطأ تحميل الأعضاء: ${getErrorMessage(membersResult.error)}`);
-      } else {
-        setMembers(membersResult.data || []);
-      }
+      if (membersResult.error) throw membersResult.error;
+      if (tasksResult.error) throw tasksResult.error;
+      if (followersResult.error) throw followersResult.error;
 
-      if (tasksResult.error) {
-        console.error('MIX TASKS ERROR:', tasksResult.error);
-        setError(`خطأ تحميل المهام: ${getErrorMessage(tasksResult.error)}`);
-      } else {
-        setTasks(tasksResult.data || []);
-      }
-
-      if (followersResult.error) {
-        console.error('MIX FOLLOWERS ERROR:', followersResult.error);
-        setError(`خطأ تحميل التابعين: ${getErrorMessage(followersResult.error)}`);
-      } else {
-        setFollowers(followersResult.data || []);
-      }
-
+      setMembers(membersResult.data || []);
+      setTasks(tasksResult.data || []);
+      setFollowers(followersResult.data || []);
       setLoading(false);
       return true;
     } catch (err) {
@@ -182,13 +163,20 @@ function MixDashboard() {
     let active = true;
 
     async function initialize() {
-      const { data: publicAppearance } = await supabase.from('mix_site_settings').select('settings').eq('id', 'global').maybeSingle();
+      const { data: publicAppearance } = await supabase
+        .from('mix_site_settings')
+        .select('settings')
+        .eq('id', 'global')
+        .maybeSingle();
+
       if (active && publicAppearance?.settings) {
         setSiteSettings(old => ({ ...old, ...publicAppearance.settings }));
-        if (Number.isFinite(Number(publicAppearance.settings.volume))) setVolume(Number(publicAppearance.settings.volume));
+        if (Number.isFinite(Number(publicAppearance.settings.volume))) {
+          setVolume(Number(publicAppearance.settings.volume));
+        }
       }
-      const { data, error: sessionError } = await supabase.auth.getSession();
 
+      const { data, error: sessionError } = await supabase.auth.getSession();
       if (!active) return;
 
       if (sessionError) {
@@ -207,11 +195,8 @@ function MixDashboard() {
 
     initialize();
 
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((event, currentSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
       if (!active) return;
-
       setSession(currentSession);
 
       if (currentSession) {
@@ -239,7 +224,6 @@ function MixDashboard() {
 
   async function login(e) {
     e.preventDefault();
-
     if (!supabase) {
       setError('إعدادات الاتصال بقاعدة البيانات غير مكتملة.');
       return;
@@ -266,7 +250,6 @@ function MixDashboard() {
 
   async function logout() {
     if (!supabase) return;
-
     const { error: logoutError } = await supabase.auth.signOut();
 
     if (logoutError) {
@@ -291,13 +274,10 @@ function MixDashboard() {
     e.preventDefault();
     if (!admin || !memberName.trim()) return;
 
-    const { error: insertError } = await supabase
-      .from('mix_members')
-      .insert({ name: memberName.trim() });
+    const { error } = await supabase.from('mix_members').insert({ name: memberName.trim() });
 
-    if (insertError) {
-      setError(`تعذر إضافة العضو: ${getErrorMessage(insertError)}`);
-    } else {
+    if (error) setError(`تعذر إضافة العضو: ${getErrorMessage(error)}`);
+    else {
       setMemberName('');
       await refresh();
     }
@@ -307,18 +287,15 @@ function MixDashboard() {
     e.preventDefault();
     if (!admin || !followerName.trim()) return;
 
-    const { error: insertError } = await supabase
-      .from('mix_followers')
-      .insert({
-        name: followerName.trim(),
-        balance: 0,
-        income: 0,
-        expenses: 0
-      });
+    const { error } = await supabase.from('mix_followers').insert({
+      name: followerName.trim(),
+      balance: 0,
+      income: 0,
+      expenses: 0
+    });
 
-    if (insertError) {
-      setError(`تعذر إضافة التابع: ${getErrorMessage(insertError)}`);
-    } else {
+    if (error) setError(`تعذر إضافة التابع: ${getErrorMessage(error)}`);
+    else {
       setFollowerName('');
       await refresh();
     }
@@ -328,16 +305,13 @@ function MixDashboard() {
     e.preventDefault();
     if (!admin || !taskTitle.trim()) return;
 
-    const { error: insertError } = await supabase
-      .from('mix_tasks')
-      .insert({
-        title: taskTitle.trim(),
-        status: 'جديدة'
-      });
+    const { error } = await supabase.from('mix_tasks').insert({
+      title: taskTitle.trim(),
+      status: 'جديدة'
+    });
 
-    if (insertError) {
-      setError(`تعذر إضافة المهمة: ${getErrorMessage(insertError)}`);
-    } else {
+    if (error) setError(`تعذر إضافة المهمة: ${getErrorMessage(error)}`);
+    else {
       setTaskTitle('');
       await refresh();
     }
@@ -345,17 +319,10 @@ function MixDashboard() {
 
   async function changeTask(id, status) {
     if (!admin) return;
+    const { error } = await supabase.from('mix_tasks').update({ status }).eq('id', id);
 
-    const { error: updateError } = await supabase
-      .from('mix_tasks')
-      .update({ status })
-      .eq('id', id);
-
-    if (updateError) {
-      setError(`تعذر تحديث المهمة: ${getErrorMessage(updateError)}`);
-    } else {
-      await refresh();
-    }
+    if (error) setError(`تعذر تحديث المهمة: ${getErrorMessage(error)}`);
+    else await refresh();
   }
 
   async function setProgressTask(id, targetAmount) {
@@ -370,7 +337,6 @@ function MixDashboard() {
     setSavingProgressTask(true);
     setError('');
 
-    // إلغاء تحديد المهمة السابقة أولاً، ثم اعتماد المهمة الجديدة.
     const { error: clearError } = await supabase
       .from('mix_tasks')
       .update({ is_progress_task: false })
@@ -384,24 +350,17 @@ function MixDashboard() {
 
     const { error: updateError } = await supabase
       .from('mix_tasks')
-      .update({
-        is_progress_task: true,
-        target_amount: target
-      })
+      .update({ is_progress_task: true, target_amount: target })
       .eq('id', id);
 
-    if (updateError) {
-      setError(`تعذر اعتماد مهمة التقدم: ${getErrorMessage(updateError)}`);
-    } else {
-      await refresh();
-    }
+    if (updateError) setError(`تعذر اعتماد مهمة التقدم: ${getErrorMessage(updateError)}`);
+    else await refresh();
 
     setSavingProgressTask(false);
   }
 
   function openFinanceEditor(member, type = 'member') {
     if (!admin) return;
-
     setEditingType(type);
     setEditingMember(member);
     setEditBalance(String(member.balance ?? 0));
@@ -412,21 +371,14 @@ function MixDashboard() {
 
   async function saveFinance(e) {
     e.preventDefault();
-
     if (!admin || !editingMember || savingFinance) return;
 
     const balance = Number(editBalance);
     const income = Number(editIncome);
     const expenses = Number(editExpenses);
 
-    if (
-      !Number.isFinite(balance) ||
-      !Number.isFinite(income) ||
-      !Number.isFinite(expenses) ||
-      editBalance.trim() === '' ||
-      editIncome.trim() === '' ||
-      editExpenses.trim() === ''
-    ) {
+    if (![balance, income, expenses].every(Number.isFinite) ||
+      editBalance.trim() === '' || editIncome.trim() === '' || editExpenses.trim() === '') {
       setError('تأكد من إدخال أرقام صحيحة في جميع الخانات.');
       return;
     }
@@ -434,26 +386,20 @@ function MixDashboard() {
     setSavingFinance(true);
     setError('');
 
-    const { data: updated, error: updateError } = await supabase
+    const { data: updated, error } = await supabase
       .from(editingType === 'follower' ? 'mix_followers' : 'mix_members')
-      .update({
-        balance,
-        income,
-        expenses
-      })
+      .update({ balance, income, expenses })
       .eq('id', editingMember.id)
       .select('id');
 
-    if (updateError) {
-      console.error('MIX FINANCE UPDATE ERROR:', updateError);
-      setError(`تعذر حفظ البيانات المالية: ${getErrorMessage(updateError)}`);
+    if (error) {
+      setError(`تعذر حفظ البيانات المالية: ${getErrorMessage(error)}`);
       setSavingFinance(false);
       return;
     }
 
-    // سياسات RLS قد تمنع التحديث دون إرجاع خطأ
-    if (editingType === 'follower' && !updated?.length) {
-      setError('لم يتم حفظ بيانات التابع. تحقق من صلاحيات الجدول في Supabase.');
+    if (!updated?.length) {
+      setError('لم يتم حفظ البيانات. تحقق من صلاحيات الجدول في Supabase.');
       setSavingFinance(false);
       return;
     }
@@ -465,58 +411,48 @@ function MixDashboard() {
 
   async function deleteMember(id) {
     if (!admin || !window.confirm('هل تريد حذف العضو؟')) return;
+    const { error } = await supabase.from('mix_members').delete().eq('id', id);
 
-    const { error: deleteError } = await supabase
-      .from('mix_members')
-      .delete()
-      .eq('id', id);
-
-    if (deleteError) {
-      setError(`تعذر حذف العضو: ${getErrorMessage(deleteError)}`);
-    } else {
-      await refresh();
-    }
+    if (error) setError(`تعذر حذف العضو: ${getErrorMessage(error)}`);
+    else await refresh();
   }
 
   async function deleteFollower(id) {
     if (!admin || !window.confirm('هل تريد حذف التابع؟')) return;
+    const { data, error } = await supabase.from('mix_followers').delete().eq('id', id).select('id');
 
-    const { data: deleted, error: deleteError } = await supabase
-      .from('mix_followers')
-      .delete()
-      .eq('id', id)
-      .select('id');
-
-    if (deleteError) {
-      setError(`تعذر حذف التابع: ${getErrorMessage(deleteError)}`);
-    } else if (!deleted?.length) {
-      setError('لم يتم حذف التابع. تحقق من صلاحيات الجدول في Supabase.');
-    } else {
-      await refresh();
-    }
+    if (error) setError(`تعذر حذف التابع: ${getErrorMessage(error)}`);
+    else if (!data?.length) setError('لم يتم حذف التابع. تحقق من صلاحيات الجدول في Supabase.');
+    else await refresh();
   }
 
   async function saveAppearance(e) {
     e.preventDefault();
     if (!admin || savingAppearance) return;
+
     setSavingAppearance(true);
     setError('');
+
     try {
       let next = { ...siteSettings };
+
       if (backgroundFile) {
         const path = `backgrounds/mix-${Date.now()}-${backgroundFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
-        const { error: uploadError } = await supabase.storage.from('mix-assets').upload(path, backgroundFile, { upsert: true });
-        if (uploadError) throw uploadError;
+        const { error } = await supabase.storage.from('mix-assets').upload(path, backgroundFile, { upsert: true });
+        if (error) throw error;
         next.background_url = supabase.storage.from('mix-assets').getPublicUrl(path).data.publicUrl;
       }
+
       if (musicFile) {
         const path = `music/mix-${Date.now()}-${musicFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
-        const { error: uploadError } = await supabase.storage.from('mix-assets').upload(path, musicFile, { upsert: true });
-        if (uploadError) throw uploadError;
+        const { error } = await supabase.storage.from('mix-assets').upload(path, musicFile, { upsert: true });
+        if (error) throw error;
         next.music_url = supabase.storage.from('mix-assets').getPublicUrl(path).data.publicUrl;
       }
-      const { error: saveError } = await supabase.from('mix_site_settings').upsert({ id: 'global', settings: next });
-      if (saveError) throw saveError;
+
+      const { error } = await supabase.from('mix_site_settings').upsert({ id: 'global', settings: next });
+      if (error) throw error;
+
       setSiteSettings(next);
       setBackgroundFile(null);
       setMusicFile(null);
@@ -529,17 +465,24 @@ function MixDashboard() {
     }
   }
 
+  const totalBalance = members.reduce((s, m) => s + Number(m.balance || 0), 0);
+  const totalIncome = members.reduce((s, m) => s + Number(m.income || 0), 0);
+  const totalExpenses = members.reduce((s, m) => s + Number(m.expenses || 0), 0);
+  const completed = tasks.filter(t => t.status === 'مكتملة').length;
+
   if (loading) {
     return (
       <>
         <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
+        <LoginStyles />
         <main className="mix-login">
-          <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
+          <LoginSlideshow {...siteSettings} />
           <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
-        <div className="mix-login-card">
-          <div className="mix-logo">M<span>I</span>X</div>
-          <h2>جاري الاتصال بنظام MIX...</h2>
-        </div>
+          <div className="mix-login-card">
+            <div className="mix-logo">M<span>I</span>X</div>
+            <small className="mix-kicker">GANG MANAGEMENT SYSTEM</small>
+            <h2>جاري الاتصال بنظام MIX...</h2>
+          </div>
         </main>
       </>
     );
@@ -549,604 +492,364 @@ function MixDashboard() {
     return (
       <>
         <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
+        <LoginStyles />
         <main className="mix-login">
-          <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
+          <LoginSlideshow {...siteSettings} />
           <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
-        <div className="mix-login-card">
-          <div className="mix-logo">M<span>I</span>X</div>
-          <small className="mix-kicker">GANG MANAGEMENT SYSTEM</small>
-          <h1>تسجيل الدخول</h1>
-          <p>مرحباً بك في نظام MIX</p>
 
-          <form onSubmit={login}>
-            <label>البريد الإلكتروني</label>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="البريد الإلكتروني"
-              required
-            />
+          <div className="mix-login-card">
+            <div className="mix-logo">M<span>I</span>X</div>
+            <small className="mix-kicker">GANG MANAGEMENT SYSTEM</small>
+            <div className="mix-login-divider" />
+            <h1>تسجيل الدخول</h1>
+            <p>مرحباً بك في نظام MIX</p>
 
-            <label>كلمة المرور</label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="كلمة المرور"
-              required
-            />
+            <form onSubmit={login}>
+              <label>البريد الإلكتروني</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="أدخل البريد الإلكتروني"
+                autoComplete="username"
+                required
+              />
 
-            <button disabled={busy}>
-              {busy ? 'جاري الدخول...' : 'دخول النظام'}
-            </button>
-          </form>
+              <label>كلمة المرور</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="أدخل كلمة المرور"
+                autoComplete="current-password"
+                required
+              />
 
-          {error && <div className="mix-error">{error}</div>}
-          <small className="mix-footer-text">AUTHORIZED ACCESS ONLY</small>
-        </div>
+              <button disabled={busy}>
+                {busy ? 'جاري التحقق من بياناتك...' : 'دخول النظام'}
+                <span>←</span>
+              </button>
+            </form>
+
+            {error && <div className="mix-error">{error}</div>}
+            <small className="mix-footer-text">AUTHORIZED ACCESS ONLY</small>
+          </div>
         </main>
       </>
     );
   }
 
-  const totalBalance = members.reduce(
-    (s, m) => s + Number(m.balance || 0), 0
-  );
-  const totalIncome = members.reduce(
-    (s, m) => s + Number(m.income || 0), 0
-  );
-  const totalExpenses = members.reduce(
-    (s, m) => s + Number(m.expenses || 0), 0
-  );
-  const completed = tasks.filter(t => t.status === 'مكتملة').length;
-
   return (
     <>
-    <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
-    <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
-    {showLoginIntro && <LoginSuccessIntro onFinish={() => setShowLoginIntro(false)} />}
-    <div className="mix-app" dir="rtl">
-      <style>{`.mix-appearance-form{width:100%}.mix-appearance-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.mix-appearance-controls{display:grid;gap:11px}.mix-appearance-controls label{color:#d6d6d6;font-size:13px}.mix-appearance-controls input[type=file]{padding:10px;background:#101014;border:1px solid #373037;border-radius:8px;color:#ddd}.mix-appearance-controls input[type=range]{width:100%;accent-color:#b21f32}.mix-appearance-controls button{padding:13px;border:0;border-radius:9px;background:linear-gradient(120deg,#a71925,#5b1019);color:white;font-weight:800;cursor:pointer}.mix-appearance-preview{height:290px;position:relative;overflow:hidden;border:1px solid rgba(180,35,50,.5);border-radius:12px;background:#08080b;display:grid;place-items:center}.mix-appearance-preview small{position:absolute;z-index:2;top:10px;right:12px;background:#000a;padding:5px 9px;border-radius:5px}.mix-appearance-preview img{width:100%;height:100%;object-fit:cover}.mix-preview-empty{font-size:64px;letter-spacing:14px;color:#aaa}@media(max-width:700px){.mix-appearance-grid{grid-template-columns:1fr}.mix-appearance-preview{height:210px}}`}</style>
-      <aside className={`mix-sidebar ${menu ? 'open' : ''}`}>
-        <div className="mix-brand">
-          <b>M<span>I</span>X</b>
-          <small>MANAGEMENT SYSTEM</small>
-        </div>
-
-        <div className="mix-nav-title">القائمة الرئيسية</div>
-
-        {pages.filter(([id]) => id !== 'appearance' || admin).map(([id, label, Icon]) => (
-          <button
-            key={id}
-            className={page === id ? 'active' : ''}
-            onClick={() => {
-              setPage(id);
-              setMenu(false);
-            }}
-          >
-            <Icon size={19} />
-            {label}
-          </button>
-        ))}
-
-        <div className="mix-sidebar-bottom">
-          <span>● النظام متصل</span>
-          <button onClick={logout}>
-            <LogOut size={18} /> تسجيل الخروج
-          </button>
-        </div>
-      </aside>
-
-      <main className="mix-main">
-        <header className="mix-header">
-          <button
-            className="mix-menu"
-            onClick={() => setMenu(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
-
-          <div>
-            <small>MIX • CONTROL CENTER</small>
-            <h2>{pages.find(p => p[0] === page)?.[1]}</h2>
+      <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
+      <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+      <div className="mix-app" dir="rtl">
+        <aside className={`mix-sidebar ${menu ? 'open' : ''}`}>
+          <div className="mix-brand">
+            <b>M<span>I</span>X</b>
+            <small>MANAGEMENT SYSTEM</small>
           </div>
 
-          <span className="mix-role">
-            {admin ? 'مدير النظام' : 'عضو'}
-          </span>
-        </header>
+          <div className="mix-nav-title">القائمة الرئيسية</div>
 
-        <div className="mix-content">
-          {error && (
-            <div className="mix-alert">
-              {error}
-              <button onClick={() => setError('')}>×</button>
+          {pages.filter(([id]) => id !== 'appearance' || admin).map(([id, label, Icon]) => (
+            <button key={id} className={page === id ? 'active' : ''} onClick={() => { setPage(id); setMenu(false); }}>
+              <Icon size={19} />{label}
+            </button>
+          ))}
+
+          <div className="mix-sidebar-bottom">
+            <span>● النظام متصل</span>
+            <button onClick={logout}><LogOut size={18} /> تسجيل الخروج</button>
+          </div>
+        </aside>
+
+        <main className="mix-main">
+          <header className="mix-header">
+            <button className="mix-menu" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+            <div>
+              <small>MIX • CONTROL CENTER</small>
+              <h2>{pages.find(p => p[0] === page)?.[1]}</h2>
             </div>
-          )}
+            <span className="mix-role">{admin ? 'مدير النظام' : 'عضو'}</span>
+          </header>
 
-          {page === 'home' && (
-            <>
-              <section className="mix-hero">
-                <div>
-                  <small>WELCOME TO THE CREW</small>
-                  <h1>إدارة <span>MIX</span></h1>
-                  <p>
-                    نظام إدارة العصابة ومتابعة الأعضاء والمهام والبيانات.
-                  </p>
+          <div className="mix-content">
+            {error && <div className="mix-alert">{error}<button onClick={() => setError('')}>×</button></div>}
+
+            {page === 'home' && (
+              <>
+                <section className="mix-hero">
+                  <div>
+                    <small>WELCOME TO THE CREW</small>
+                    <h1>إدارة <span>MIX</span></h1>
+                    <p>نظام إدارة العصابة ومتابعة الأعضاء والمهام والبيانات.</p>
+                  </div>
+                  <strong>M</strong>
+                </section>
+
+                <div className="mix-stats">
+                  <Stat title="عدد الأعضاء" value={members.length} />
+                  <Stat title="إجمالي الأرصدة" value={money(totalBalance)} />
+                  <Stat title="إجمالي الإيرادات" value={money(totalIncome)} />
+                  <Stat title="عدد المهام" value={tasks.length} />
                 </div>
-                <strong>M</strong>
-              </section>
 
-              <div className="mix-stats">
-                <Stat title="عدد الأعضاء" value={members.length} />
-                <Stat title="إجمالي الأرصدة" value={money(totalBalance)} />
-                <Stat title="إجمالي الإيرادات" value={money(totalIncome)} />
-                <Stat title="عدد المهام" value={tasks.length} />
-              </div>
+                {tasks.some(t => t.is_progress_task) && (
+                  <ProgressTaskCard task={tasks.find(t => t.is_progress_task)} totalBalance={totalBalance} />
+                )}
 
-              {tasks.some(t => t.is_progress_task) && (
-                <ProgressTaskCard
-                  task={tasks.find(t => t.is_progress_task)}
-                  totalBalance={totalBalance}
-                />
-              )}
+                <Panel title="آخر المهام">
+                  <TaskTable tasks={tasks.slice(0, 5)} admin={admin} changeTask={changeTask} />
+                </Panel>
+              </>
+            )}
 
-              <Panel title="آخر المهام">
-                <TaskTable
-                  tasks={tasks.slice(0, 5)}
-                  admin={admin}
-                  changeTask={changeTask}
-                />
-              </Panel>
-            </>
-          )}
-
-          {page === 'members' && (
-            <Panel
-              title="الأعضاء"
-              action={admin && (
+            {page === 'members' && (
+              <Panel title="الأعضاء" action={admin && (
                 <form className="mix-add-form" onSubmit={addMember}>
-                  <input
-                    value={memberName}
-                    onChange={e => setMemberName(e.target.value)}
-                    placeholder="اسم العضو"
-                  />
-                  <button>
-                    <Plus size={16} /> إضافة عضو
-                  </button>
+                  <input value={memberName} onChange={e => setMemberName(e.target.value)} placeholder="اسم العضو" />
+                  <button><Plus size={16} /> إضافة عضو</button>
                 </form>
-              )}
-            >
-              <div className="mix-table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>اسم العضو</th>
-                      <th>الرصيد</th>
-                      <th>الإيرادات</th>
-                      <th>المصروفات</th>
-                      {admin && <th>حذف</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {members.map((m, i) => (
-                      <tr key={m.id}>
-                        <td>{i + 1}</td>
-                        <td>
-                          <div style={memberNameCellStyle}>
-                            <strong>{m.name}</strong>
-                            {admin && (
-                              <button
-                                type="button"
-                                style={editButtonStyle}
-                                onClick={() => openFinanceEditor(m)}
-                                title="تعديل البيانات المالية"
-                              >
-                                <Pencil size={14} />
-                                تعديل
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                        <td>{money(m.balance)}</td>
-                        <td>{money(m.income)}</td>
-                        <td>{money(m.expenses)}</td>
-                        {admin && (
-                          <td>
-                            <button
-                              className="mix-delete"
-                              onClick={() => deleteMember(m.id)}
-                              title="حذف العضو"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                    {!members.length && (
-                      <tr>
-                        <td colSpan={admin ? 6 : 5}>
-                          لا يوجد أعضاء حتى الآن
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
-          )}
-
-          {page === 'followers' && (
-            <Panel
-              title="التابعين"
-              action={admin && (
-                <form className="mix-add-form" onSubmit={addFollower}>
-                  <input
-                    value={followerName}
-                    onChange={e => setFollowerName(e.target.value)}
-                    placeholder="اسم التابع"
-                  />
-                  <button>
-                    <Plus size={16} /> إضافة تابع
-                  </button>
-                </form>
-              )}
-            >
-              <div className="mix-table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>اسم التابع</th>
-                      <th>الرصيد</th>
-                      <th>الإيرادات</th>
-                      <th>المصروفات</th>
-                      {admin && <th>حذف</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {followers.map((f, i) => (
-                      <tr key={f.id}>
-                        <td>{i + 1}</td>
-                        <td>
-                          <div style={memberNameCellStyle}>
-                            <strong>{f.name}</strong>
-                            {admin && (
-                              <button
-                                type="button"
-                                style={editButtonStyle}
-                                onClick={() => openFinanceEditor(f, 'follower')}
-                                title="تعديل البيانات المالية"
-                              >
-                                <Pencil size={14} />
-                                تعديل
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                        <td>{money(f.balance)}</td>
-                        <td>{money(f.income)}</td>
-                        <td>{money(f.expenses)}</td>
-                        {admin && (
-                          <td>
-                            <button
-                              className="mix-delete"
-                              onClick={() => deleteFollower(f.id)}
-                              title="حذف التابع"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                    {!followers.length && (
-                      <tr>
-                        <td colSpan={admin ? 6 : 5}>
-                          لا يوجد تابعين حتى الآن
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
-          )}
-
-          {page === 'attendance' && (
-            <AttendancePage
-              members={members}
-              followers={followers}
-              admin={admin}
-              date={attendanceDate}
-              setDate={setAttendanceDate}
-              setError={setError}
-            />
-          )}
-
-          {page === 'finance' && (
-            <>
-              <div className="mix-stats">
-                <Stat title="إجمالي الأرصدة" value={money(totalBalance)} />
-                <Stat title="الإيرادات" value={money(totalIncome)} />
-                <Stat title="المصروفات" value={money(totalExpenses)} />
-                <Stat
-                  title="الصافي"
-                  value={money(totalIncome - totalExpenses)}
-                />
-              </div>
-
-              <Panel title="البيانات المالية للأعضاء">
+              )}>
                 <div className="mix-table-wrap">
                   <table>
-                    <thead>
-                      <tr>
-                        <th>العضو</th>
-                        <th>الرصيد</th>
-                        <th>الإيرادات</th>
-                        <th>المصروفات</th>
-                      </tr>
-                    </thead>
+                    <thead><tr><th>#</th><th>اسم العضو</th><th>الرصيد</th><th>الإيرادات</th><th>المصروفات</th>{admin && <th>حذف</th>}</tr></thead>
                     <tbody>
-                      {members.map(m => (
+                      {members.map((m, i) => (
                         <tr key={m.id}>
-                          <td>
-                            <div style={memberNameCellStyle}>
-                              <strong>{m.name}</strong>
-                              {admin && (
-                                <button
-                                  type="button"
-                                  style={editButtonStyle}
-                                  onClick={() => openFinanceEditor(m)}
-                                >
-                                  <Pencil size={14} />
-                                  تعديل البيانات
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                          <td>{money(m.balance)}</td>
-                          <td>{money(m.income)}</td>
-                          <td>{money(m.expenses)}</td>
+                          <td>{i + 1}</td>
+                          <td><div style={memberNameCellStyle}><strong>{m.name}</strong>{admin && <button type="button" style={editButtonStyle} onClick={() => openFinanceEditor(m)}><Pencil size={14} /> تعديل</button>}</div></td>
+                          <td>{money(m.balance)}</td><td>{money(m.income)}</td><td>{money(m.expenses)}</td>
+                          {admin && <td><button className="mix-delete" onClick={() => deleteMember(m.id)}><Trash2 size={16} /></button></td>}
                         </tr>
                       ))}
-                      {!members.length && (
-                        <tr>
-                          <td colSpan={4}>لا توجد بيانات</td>
-                        </tr>
-                      )}
+                      {!members.length && <tr><td colSpan={admin ? 6 : 5}>لا يوجد أعضاء حتى الآن</td></tr>}
                     </tbody>
                   </table>
                 </div>
               </Panel>
-            </>
-          )}
+            )}
 
-          {page === 'tasks' && (
-            <Panel
-              title="المهام"
-              action={admin && (
-                <form className="mix-add-form" onSubmit={addTask}>
-                  <input
-                    value={taskTitle}
-                    onChange={e => setTaskTitle(e.target.value)}
-                    placeholder="عنوان المهمة"
-                  />
-                  <button>
-                    <Plus size={16} /> إضافة مهمة
-                  </button>
+            {page === 'followers' && (
+              <Panel title="التابعين" action={admin && (
+                <form className="mix-add-form" onSubmit={addFollower}>
+                  <input value={followerName} onChange={e => setFollowerName(e.target.value)} placeholder="اسم التابع" />
+                  <button><Plus size={16} /> إضافة تابع</button>
                 </form>
-              )}
-            >
-              <TaskTable
-                tasks={tasks}
-                admin={admin}
-                changeTask={changeTask}
-                setProgressTask={setProgressTask}
-                savingProgressTask={savingProgressTask}
-              />
-            </Panel>
-          )}
-
-          {page === 'appearance' && admin && (
-            <Panel title="إعدادات مظهر وصوت MIX">
-              <form className="mix-appearance-form" onSubmit={saveAppearance}>
-                <div className="mix-appearance-grid">
-                  <div className="mix-appearance-controls">
-                    <label>رفع صورة خلفية شاشة الدخول</label>
-                    <input type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0]; setBackgroundFile(f || null); setPreviewBackground(f ? URL.createObjectURL(f) : ''); }} />
-                    <label>تكبير الصورة: {siteSettings.background_zoom}%</label>
-                    <input type="range" min="100" max="180" value={siteSettings.background_zoom} onChange={e => setSiteSettings(v => ({ ...v, background_zoom: Number(e.target.value) }))} />
-                    <label>تحريك أفقي: {siteSettings.background_x}%</label>
-                    <input type="range" min="0" max="100" value={siteSettings.background_x} onChange={e => setSiteSettings(v => ({ ...v, background_x: Number(e.target.value) }))} />
-                    <label>تحريك عمودي: {siteSettings.background_y}%</label>
-                    <input type="range" min="0" max="100" value={siteSettings.background_y} onChange={e => setSiteSettings(v => ({ ...v, background_y: Number(e.target.value) }))} />
-                    <label>رفع مقطع موسيقي جديد</label>
-                    <input type="file" accept="audio/*" onChange={e => setMusicFile(e.target.files?.[0] || null)} />
-                    <label>مستوى الصوت: {siteSettings.volume ?? volume}%</label>
-                    <input type="range" min="0" max="100" value={siteSettings.volume ?? volume} onChange={e => { const v = Number(e.target.value); setSiteSettings(x => ({ ...x, volume: v })); setVolume(v); }} />
-                    <button type="submit" disabled={savingAppearance}>{savingAppearance ? 'جاري الحفظ...' : 'حفظ وتطبيق الإعدادات'}</button>
-                  </div>
-                  <div className="mix-appearance-preview">
-                    <small>معاينة الخلفية</small>
-                    {(previewBackground || siteSettings.background_url) ? <img src={previewBackground || siteSettings.background_url} alt="معاينة خلفية MIX" style={{ objectPosition: `${siteSettings.background_x}% ${siteSettings.background_y}%`, transform: `scale(${siteSettings.background_zoom / 100})` }} /> : <div className="mix-preview-empty">MIX</div>}
-                  </div>
-                </div>
-              </form>
-            </Panel>
-          )}
-
-          {page === 'reports' && (
-            <>
-              <div className="mix-stats">
-                <Stat title="الأعضاء" value={members.length} />
-                <Stat title="المهام المكتملة" value={completed} />
-                <Stat
-                  title="المهام المتبقية"
-                  value={tasks.length - completed}
-                />
-                <Stat
-                  title="صافي الإيرادات"
-                  value={money(totalIncome - totalExpenses)}
-                />
-              </div>
-
-              <Panel title="نسبة إنجاز المهام">
-                <h2>
-                  {tasks.length
-                    ? Math.round(completed / tasks.length * 100)
-                    : 0}%
-                </h2>
-                <div className="mix-progress">
-                  <span
-                    style={{
-                      width: `${
-                        tasks.length
-                          ? completed / tasks.length * 100
-                          : 0
-                      }%`
-                    }}
-                  />
+              )}>
+                <div className="mix-table-wrap">
+                  <table>
+                    <thead><tr><th>#</th><th>اسم التابع</th><th>الرصيد</th><th>الإيرادات</th><th>المصروفات</th>{admin && <th>حذف</th>}</tr></thead>
+                    <tbody>
+                      {followers.map((f, i) => (
+                        <tr key={f.id}>
+                          <td>{i + 1}</td>
+                          <td><div style={memberNameCellStyle}><strong>{f.name}</strong>{admin && <button type="button" style={editButtonStyle} onClick={() => openFinanceEditor(f, 'follower')}><Pencil size={14} /> تعديل</button>}</div></td>
+                          <td>{money(f.balance)}</td><td>{money(f.income)}</td><td>{money(f.expenses)}</td>
+                          {admin && <td><button className="mix-delete" onClick={() => deleteFollower(f.id)}><Trash2 size={16} /></button></td>}
+                        </tr>
+                      ))}
+                      {!followers.length && <tr><td colSpan={admin ? 6 : 5}>لا يوجد تابعين حتى الآن</td></tr>}
+                    </tbody>
+                  </table>
                 </div>
               </Panel>
-            </>
-          )}
-        </div>
+            )}
 
-        <footer>MIX MANAGEMENT SYSTEM • SEASON 01</footer>
-      </main>
+            {page === 'attendance' && (
+              <AttendancePage members={members} followers={followers} admin={admin} date={attendanceDate} setDate={setAttendanceDate} setError={setError} />
+            )}
 
-      {editingMember && admin && (
-        <div style={modalOverlayStyle}>
-          <form style={modalStyle} onSubmit={saveFinance}>
-            <div style={modalHeaderStyle}>
-              <div>
-                <small style={{ color: '#b5a06a' }}>MIX FINANCIAL CONTROL</small>
-                <h2 style={{ margin: '8px 0 0' }}>
-                  {editingType === 'follower'
-                    ? 'تعديل بيانات التابع'
-                    : 'تعديل بيانات العضو'}
-                </h2>
-                <p style={{ color: '#a7a7a7', marginBottom: 0 }}>
-                  {editingMember.name}
-                </p>
+            {page === 'finance' && (
+              <>
+                <div className="mix-stats">
+                  <Stat title="إجمالي الأرصدة" value={money(totalBalance)} />
+                  <Stat title="الإيرادات" value={money(totalIncome)} />
+                  <Stat title="المصروفات" value={money(totalExpenses)} />
+                  <Stat title="الصافي" value={money(totalIncome - totalExpenses)} />
+                </div>
+                <Panel title="البيانات المالية للأعضاء">
+                  <div className="mix-table-wrap">
+                    <table>
+                      <thead><tr><th>العضو</th><th>الرصيد</th><th>الإيرادات</th><th>المصروفات</th></tr></thead>
+                      <tbody>
+                        {members.map(m => (
+                          <tr key={m.id}>
+                            <td><div style={memberNameCellStyle}><strong>{m.name}</strong>{admin && <button type="button" style={editButtonStyle} onClick={() => openFinanceEditor(m)}><Pencil size={14} /> تعديل البيانات</button>}</div></td>
+                            <td>{money(m.balance)}</td><td>{money(m.income)}</td><td>{money(m.expenses)}</td>
+                          </tr>
+                        ))}
+                        {!members.length && <tr><td colSpan={4}>لا توجد بيانات</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
+              </>
+            )}
+
+            {page === 'tasks' && (
+              <Panel title="المهام" action={admin && (
+                <form className="mix-add-form" onSubmit={addTask}>
+                  <input value={taskTitle} onChange={e => setTaskTitle(e.target.value)} placeholder="عنوان المهمة" />
+                  <button><Plus size={16} /> إضافة مهمة</button>
+                </form>
+              )}>
+                <TaskTable tasks={tasks} admin={admin} changeTask={changeTask} setProgressTask={setProgressTask} savingProgressTask={savingProgressTask} />
+              </Panel>
+            )}
+
+            {page === 'appearance' && admin && (
+              <Panel title="إعدادات مظهر وصوت MIX">
+                <form className="mix-appearance-form" onSubmit={saveAppearance}>
+                  <div className="mix-appearance-grid">
+                    <div className="mix-appearance-controls">
+                      <label>رفع صورة خلفية شاشة الدخول</label>
+                      <input type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0]; setBackgroundFile(f || null); setPreviewBackground(f ? URL.createObjectURL(f) : ''); }} />
+                      <label>تكبير الصورة: {siteSettings.background_zoom}%</label>
+                      <input type="range" min="100" max="180" value={siteSettings.background_zoom} onChange={e => setSiteSettings(v => ({ ...v, background_zoom: Number(e.target.value) }))} />
+                      <label>تحريك أفقي: {siteSettings.background_x}%</label>
+                      <input type="range" min="0" max="100" value={siteSettings.background_x} onChange={e => setSiteSettings(v => ({ ...v, background_x: Number(e.target.value) }))} />
+                      <label>تحريك عمودي: {siteSettings.background_y}%</label>
+                      <input type="range" min="0" max="100" value={siteSettings.background_y} onChange={e => setSiteSettings(v => ({ ...v, background_y: Number(e.target.value) }))} />
+
+                      <label>رفع مقطع موسيقي (MP4 / MP3 / WAV)</label>
+                      <input type="file" accept="audio/*,video/mp4,.mp4" onChange={e => setMusicFile(e.target.files?.[0] || null)} />
+
+                      <label>مستوى الصوت: {siteSettings.volume ?? volume}%</label>
+                      <input type="range" min="0" max="100" value={siteSettings.volume ?? volume} onChange={e => { const v = Number(e.target.value); setSiteSettings(x => ({ ...x, volume: v })); setVolume(v); }} />
+                      <button type="submit" disabled={savingAppearance}>{savingAppearance ? 'جاري الحفظ...' : 'حفظ وتطبيق الإعدادات'}</button>
+                    </div>
+
+                    <div className="mix-appearance-preview">
+                      <small>معاينة الخلفية</small>
+                      {(previewBackground || siteSettings.background_url)
+                        ? <img src={previewBackground || siteSettings.background_url} alt="معاينة خلفية MIX" style={{ objectPosition: `${siteSettings.background_x}% ${siteSettings.background_y}%`, transform: `scale(${siteSettings.background_zoom / 100})` }} />
+                        : <div className="mix-preview-empty">MIX</div>}
+                    </div>
+                  </div>
+                </form>
+              </Panel>
+            )}
+
+            {page === 'reports' && (
+              <>
+                <div className="mix-stats">
+                  <Stat title="الأعضاء" value={members.length} />
+                  <Stat title="المهام المكتملة" value={completed} />
+                  <Stat title="المهام المتبقية" value={tasks.length - completed} />
+                  <Stat title="صافي الإيرادات" value={money(totalIncome - totalExpenses)} />
+                </div>
+                <Panel title="نسبة إنجاز المهام">
+                  <h2>{tasks.length ? Math.round(completed / tasks.length * 100) : 0}%</h2>
+                  <div className="mix-progress"><span style={{ width: `${tasks.length ? completed / tasks.length * 100 : 0}%` }} /></div>
+                </Panel>
+              </>
+            )}
+          </div>
+
+          <footer>MIX MANAGEMENT SYSTEM • SEASON 01</footer>
+        </main>
+
+        {editingMember && admin && (
+          <div style={modalOverlayStyle}>
+            <form style={modalStyle} onSubmit={saveFinance}>
+              <div style={modalHeaderStyle}>
+                <div>
+                  <small style={{ color: '#b5a06a' }}>MIX FINANCIAL CONTROL</small>
+                  <h2 style={{ margin: '8px 0 0' }}>{editingType === 'follower' ? 'تعديل بيانات التابع' : 'تعديل بيانات العضو'}</h2>
+                  <p style={{ color: '#a7a7a7', marginBottom: 0 }}>{editingMember.name}</p>
+                </div>
+                <button type="button" onClick={() => setEditingMember(null)} style={closeButtonStyle}><XCircle size={22} /></button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setEditingMember(null)}
-                style={closeButtonStyle}
-              >
-                <XCircle size={22} />
-              </button>
-            </div>
+              <div style={formFieldsStyle}>
+                <label style={fieldLabelStyle}>الرصيد<input type="number" step="any" value={editBalance} onChange={e => setEditBalance(e.target.value)} style={financeInputStyle} required /></label>
+                <label style={fieldLabelStyle}>الإيرادات<input type="number" step="any" value={editIncome} onChange={e => setEditIncome(e.target.value)} style={financeInputStyle} required /></label>
+                <label style={fieldLabelStyle}>المصروفات<input type="number" step="any" value={editExpenses} onChange={e => setEditExpenses(e.target.value)} style={financeInputStyle} required /></label>
+              </div>
 
-            <div style={formFieldsStyle}>
-              <label style={fieldLabelStyle}>
-                الرصيد
-                <input
-                  type="number"
-                  step="any"
-                  value={editBalance}
-                  onChange={e => setEditBalance(e.target.value)}
-                  style={financeInputStyle}
-                  required
-                />
-              </label>
-
-              <label style={fieldLabelStyle}>
-                الإيرادات
-                <input
-                  type="number"
-                  step="any"
-                  value={editIncome}
-                  onChange={e => setEditIncome(e.target.value)}
-                  style={financeInputStyle}
-                  required
-                />
-              </label>
-
-              <label style={fieldLabelStyle}>
-                المصروفات
-                <input
-                  type="number"
-                  step="any"
-                  value={editExpenses}
-                  onChange={e => setEditExpenses(e.target.value)}
-                  style={financeInputStyle}
-                  required
-                />
-              </label>
-            </div>
-
-            <div style={modalActionsStyle}>
-              <button
-                type="button"
-                onClick={() => setEditingMember(null)}
-                style={cancelButtonStyle}
-                disabled={savingFinance}
-              >
-                إلغاء
-              </button>
-
-              <button
-                type="submit"
-                style={saveButtonStyle}
-                disabled={savingFinance}
-              >
-                <Save size={17} />
-                {savingFinance ? 'جاري الحفظ...' : 'حفظ التعديلات'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-    </div>
+              <div style={modalActionsStyle}>
+                <button type="button" onClick={() => setEditingMember(null)} style={cancelButtonStyle} disabled={savingFinance}>إلغاء</button>
+                <button type="submit" style={saveButtonStyle} disabled={savingFinance}><Save size={17} />{savingFinance ? 'جاري الحفظ...' : 'حفظ التعديلات'}</button>
+              </div>
+            </form>
+          </div>
+        )}
+      </div>
     </>
   );
 }
 
-
+/* الصوت: عنصر audio فقط، حتى لو كان الملف MP4 */
 function AudioLayer({ audioRef, session, volume, muted, musicUrl }) {
-  React.useEffect(() => {
+  const source = musicUrl || (session ? '/audio/access.mp4' : '/audio/intro.mp4');
+
+  useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+
     audio.volume = muted ? 0 : Math.max(0, Math.min(100, volume)) / 100;
     audio.muted = muted;
-    const attempt = audio.play();
-    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
+
+    const playAudio = async () => {
+      try {
+        await audio.play();
+      } catch {
+        // قد يمنع المتصفح التشغيل التلقائي حتى يتفاعل المستخدم مع الصفحة.
+      }
+    };
+
+    playAudio();
   }, [session, volume, muted, musicUrl, audioRef]);
 
-  return musicUrl ? (
-    <audio ref={audioRef} className="mix-audio-hidden" src={musicUrl} loop preload="auto" />
-  ) : (
-    <video ref={audioRef} className="mix-audio-hidden" src={session ? '/audio/access.mp4' : '/audio/intro.mp4'} loop playsInline preload="auto" aria-hidden="true" />
+  return (
+    <>
+      <audio
+        ref={audioRef}
+        className="mix-audio-hidden"
+        src={source}
+        loop
+        preload="auto"
+        playsInline
+      />
+      <LoginStyles />
+    </>
   );
 }
 
+/* زر الصوت: أسفل اليسار ويظهر عند الاقتراب منه */
 function VolumeControl({ volume, setVolume, muted, setMuted }) {
   return (
     <div className="mix-volume-control" dir="ltr">
-      <button type="button" onClick={() => setMuted(v => !v)} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>
-        {muted || Number(volume) === 0 ? '🔇' : '🔊'}
-      </button>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        value={volume}
-        onChange={e => setVolume(Number(e.target.value))}
-        aria-label="مستوى الصوت"
-      />
-      <span>{muted ? '0' : volume}%</span>
+      <div className="mix-volume-panel">
+        <button
+          type="button"
+          className="mix-volume-toggle"
+          onClick={() => setMuted(v => !v)}
+          aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+          title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+        >
+          {muted || Number(volume) === 0 ? <VolumeX size={19} /> : <Volume2 size={19} />}
+        </button>
+
+        <div className="mix-volume-slider-wrap">
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={volume}
+            onChange={e => setVolume(Number(e.target.value))}
+            aria-label="مستوى الصوت"
+          />
+          <span>{muted ? 0 : volume}%</span>
+        </div>
+      </div>
     </div>
   );
 }
 
-function LoginSlideshow({ backgroundUrl, backgroundX = 50, backgroundY = 50, backgroundZoom = 100 }) {
+function LoginSlideshow({ background_url, background_x = 50, background_y = 50, background_zoom = 100 }) {
   const total = 30;
   const [current, setCurrent] = React.useState(1);
   const [failed, setFailed] = React.useState([]);
@@ -1155,21 +858,20 @@ function LoginSlideshow({ backgroundUrl, backgroundX = 50, backgroundY = 50, bac
     let active = true;
     let timer;
 
-    const findAndShowNext = (from) => {
+    const findAndShowNext = from => {
       let checked = 0;
-      const tryImage = (candidate) => {
+      const tryImage = candidate => {
         if (!active || checked >= total) return;
         const number = ((candidate - 1) % total) + 1;
-        checked += 1;
+        checked++;
+
         if (failed.includes(number) || number === current) {
           tryImage(number + 1);
           return;
         }
+
         const image = new Image();
-        image.onload = () => {
-          if (!active) return;
-          setCurrent(number);
-        };
+        image.onload = () => { if (active) setCurrent(number); };
         image.onerror = () => {
           if (!active) return;
           setFailed(old => old.includes(number) ? old : [...old, number]);
@@ -1181,36 +883,355 @@ function LoginSlideshow({ backgroundUrl, backgroundX = 50, backgroundY = 50, bac
     };
 
     timer = window.setInterval(() => findAndShowNext(current + 1), 4300);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
+    return () => { active = false; window.clearInterval(timer); };
   }, [current, failed]);
 
   return (
-    <div className="mix-login-slideshow" aria-hidden="true" style={backgroundUrl ? { backgroundImage: `url(${backgroundUrl})`, backgroundSize: `${backgroundZoom}%`, backgroundPosition: `${backgroundX}% ${backgroundY}%` } : undefined}>
-      {!backgroundUrl && <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />}
+    <div
+      className="mix-login-slideshow"
+      aria-hidden="true"
+      style={background_url ? {
+        backgroundImage: `url(${background_url})`,
+        backgroundSize: `${background_zoom}%`,
+        backgroundPosition: `${background_x}% ${background_y}%`
+      } : undefined}
+    >
+      {!background_url && <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />}
       <div className="mix-login-shade" />
     </div>
   );
 }
 
-function LoginSuccessIntro({ onFinish }) {
-  React.useEffect(() => {
-    const timer = window.setTimeout(onFinish, 3900);
-    return () => window.clearTimeout(timer);
-  }, [onFinish]);
+function LoginStyles() {
   return (
-    <div className="mix-access-intro">
-      <div className="mix-access-grid" />
-      <div className="mix-access-card">
-        <small>SECURE AUTHENTICATION</small>
-        <div className="mix-access-logo">MI<span>X</span></div>
-        <strong>ACCESS GRANTED</strong>
-        <p>WELCOME TO MIX OPERATIONS</p>
-        <div className="mix-access-line" />
-      </div>
-    </div>
+    <style>{`
+      .mix-audio-hidden {
+        position: fixed !important;
+        width: 1px !important;
+        height: 1px !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        left: -10000px !important;
+        top: -10000px !important;
+      }
+
+      .mix-login {
+        position: relative !important;
+        isolation: isolate !important;
+        width: 100% !important;
+        min-height: 100vh !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 45px 18px !important;
+        overflow: hidden !important;
+        background: #050609 !important;
+        color: #fff !important;
+        direction: rtl !important;
+      }
+
+      .mix-login-slideshow {
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 0 !important;
+        background-color: #050609 !important;
+        background-repeat: no-repeat !important;
+        overflow: hidden !important;
+      }
+
+      .mix-login-photo {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        opacity: .8 !important;
+        filter: brightness(.55) contrast(1.12) saturate(.8) !important;
+        animation: mixPhotoAppear 5s ease both !important;
+      }
+
+      .mix-login-shade {
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 1 !important;
+        background:
+          radial-gradient(ellipse at center, rgba(5,5,8,.15), rgba(0,0,0,.76) 100%),
+          linear-gradient(90deg, rgba(0,0,0,.48), rgba(0,0,0,.12), rgba(0,0,0,.48)),
+          linear-gradient(0deg, rgba(0,0,0,.7), transparent 50%, rgba(0,0,0,.45)) !important;
+      }
+
+      .mix-login-card {
+        position: relative !important;
+        z-index: 3 !important;
+        width: min(440px, calc(100vw - 32px)) !important;
+        margin: auto !important;
+        padding: 39px 39px 28px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        text-align: center !important;
+        overflow: hidden !important;
+        border: 1px solid rgba(255,255,255,.2) !important;
+        border-radius: 8px !important;
+        background: linear-gradient(145deg, rgba(22,23,28,.96), rgba(7,8,11,.97) 65%, rgba(26,10,14,.97)) !important;
+        box-shadow: 0 30px 100px rgba(0,0,0,.78), 0 0 65px rgba(150,20,38,.14), inset 0 1px 0 rgba(255,255,255,.1) !important;
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+        animation: mixCardAppear .75s cubic-bezier(.18,.8,.22,1) both !important;
+      }
+
+      .mix-login-card::before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border: 1px solid rgba(255,255,255,.055);
+        border-radius: 4px;
+        pointer-events: none;
+      }
+
+      .mix-login-card::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 13%;
+        right: 13%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #9e1d2c, #eee, #9e1d2c, transparent);
+      }
+
+      .mix-logo {
+        position: relative !important;
+        z-index: 1 !important;
+        margin: 0 0 10px !important;
+        font-family: Arial, sans-serif !important;
+        font-size: 57px !important;
+        line-height: 1 !important;
+        font-weight: 950 !important;
+        letter-spacing: .2em !important;
+        color: #f4f4f4 !important;
+        text-shadow: 0 4px 25px rgba(255,255,255,.14) !important;
+      }
+
+      .mix-logo span { color: #b32637 !important; }
+
+      .mix-kicker {
+        position: relative !important;
+        z-index: 1 !important;
+        display: block !important;
+        margin: 0 0 22px !important;
+        color: #999ba2 !important;
+        font: 600 9px/1.6 Arial, sans-serif !important;
+        letter-spacing: .3em !important;
+      }
+
+      .mix-login-divider {
+        height: 1px;
+        width: 100%;
+        margin: 0 0 22px;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.19), transparent);
+      }
+
+      .mix-login-card h1, .mix-login-card h2 {
+        position: relative !important;
+        z-index: 1 !important;
+        margin: 0 0 6px !important;
+        color: #f7f5f4 !important;
+        font-size: 25px !important;
+        font-weight: 750 !important;
+        line-height: 1.5 !important;
+      }
+
+      .mix-login-card p {
+        position: relative !important;
+        z-index: 1 !important;
+        margin: 0 0 25px !important;
+        color: #a7a7ad !important;
+        font-size: 13px !important;
+      }
+
+      .mix-login-card form {
+        position: relative !important;
+        z-index: 2 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        width: 100% !important;
+        text-align: right !important;
+      }
+
+      .mix-login-card form label {
+        margin: 0 0 8px !important;
+        color: #d8d8dc !important;
+        font-size: 12px !important;
+        font-weight: 650 !important;
+      }
+
+      .mix-login-card form input {
+        width: 100% !important;
+        height: 49px !important;
+        margin: 0 0 19px !important;
+        padding: 0 15px !important;
+        border: 1px solid rgba(255,255,255,.14) !important;
+        border-radius: 5px !important;
+        outline: none !important;
+        background: rgba(0,0,0,.36) !important;
+        color: #fff !important;
+        font-size: 13px !important;
+        text-align: right !important;
+        transition: .2s ease !important;
+      }
+
+      .mix-login-card form input:focus {
+        border-color: rgba(179,38,55,.9) !important;
+        box-shadow: 0 0 0 3px rgba(179,38,55,.13) !important;
+      }
+
+      .mix-login-card form input::placeholder { color: #777981 !important; }
+
+      .mix-login-card form button {
+        width: 100% !important;
+        min-height: 51px !important;
+        margin-top: 4px !important;
+        padding: 0 18px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 15px !important;
+        border: 1px solid rgba(224,88,102,.45) !important;
+        border-radius: 5px !important;
+        background: linear-gradient(110deg, #68131e, #a82333 52%, #68131e) !important;
+        color: #fff !important;
+        font-size: 14px !important;
+        font-weight: 750 !important;
+        cursor: pointer !important;
+        box-shadow: 0 8px 25px rgba(111,15,28,.27), inset 0 1px 0 rgba(255,255,255,.13) !important;
+        transition: filter .2s, transform .2s !important;
+      }
+
+      .mix-login-card form button:hover {
+        filter: brightness(1.18) !important;
+        transform: translateY(-1px) !important;
+      }
+
+      .mix-login-card form button:disabled { opacity: .65 !important; cursor: wait !important; }
+
+      .mix-error {
+        position: relative !important;
+        z-index: 2 !important;
+        margin-top: 14px !important;
+        padding: 10px 12px !important;
+        border: 1px solid rgba(200,45,60,.3) !important;
+        border-radius: 5px !important;
+        background: rgba(150,20,35,.13) !important;
+        color: #ff9ba5 !important;
+        font-size: 12px !important;
+      }
+
+      .mix-footer-text {
+        position: relative !important;
+        z-index: 1 !important;
+        display: block !important;
+        margin-top: 25px !important;
+        padding-top: 15px !important;
+        border-top: 1px solid rgba(255,255,255,.09) !important;
+        color: #777b82 !important;
+        font: 600 8px Arial, sans-serif !important;
+        letter-spacing: .22em !important;
+        direction: ltr !important;
+      }
+
+      /* لوحة الصوت أسفل اليسار */
+      .mix-volume-control {
+        position: fixed !important;
+        left: 20px !important;
+        bottom: 20px !important;
+        z-index: 99999 !important;
+        direction: ltr !important;
+        opacity: .32;
+        transition: opacity .25s ease, transform .25s ease !important;
+      }
+
+      .mix-volume-control:hover,
+      .mix-volume-control:focus-within {
+        opacity: 1 !important;
+        transform: translateY(-3px) !important;
+      }
+
+      .mix-volume-panel {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0 !important;
+        min-height: 43px !important;
+        padding: 5px !important;
+        border: 1px solid rgba(255,255,255,.16) !important;
+        border-radius: 30px !important;
+        background: rgba(8,9,13,.86) !important;
+        box-shadow: 0 8px 30px rgba(0,0,0,.4) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+      }
+
+      .mix-volume-toggle {
+        width: 34px !important;
+        height: 34px !important;
+        flex: 0 0 34px !important;
+        display: grid !important;
+        place-items: center !important;
+        border: 0 !important;
+        border-radius: 50% !important;
+        background: rgba(160,30,45,.2) !important;
+        color: #eee !important;
+        cursor: pointer !important;
+      }
+
+      .mix-volume-slider-wrap {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        max-width: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        transition: max-width .3s ease, opacity .2s ease, padding .3s ease !important;
+        padding: 0 !important;
+      }
+
+      .mix-volume-control:hover .mix-volume-slider-wrap,
+      .mix-volume-control:focus-within .mix-volume-slider-wrap {
+        max-width: 170px !important;
+        opacity: 1 !important;
+        padding: 0 10px !important;
+      }
+
+      .mix-volume-slider-wrap input {
+        width: 105px !important;
+        accent-color: #b32637 !important;
+        cursor: pointer !important;
+      }
+
+      .mix-volume-slider-wrap span {
+        min-width: 30px !important;
+        color: #ddd !important;
+        font: 11px Arial, sans-serif !important;
+      }
+
+      @keyframes mixPhotoAppear {
+        from { opacity: 0; transform: scale(1.07); }
+        to { opacity: .8; transform: scale(1.01); }
+      }
+
+      @keyframes mixCardAppear {
+        from { opacity: 0; transform: translateY(22px) scale(.97); filter: blur(5px); }
+        to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      }
+
+      @media (max-width: 520px) {
+        .mix-login { padding: 25px 14px !important; }
+        .mix-login-card { padding: 31px 23px 24px !important; }
+        .mix-logo { font-size: 48px !important; }
+        .mix-login-card h1 { font-size: 22px !important; }
+        .mix-volume-control { left: 12px !important; bottom: 12px !important; }
+      }
+    `}</style>
   );
 }
 
@@ -1233,8 +1254,7 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
 
     async function loadAttendance() {
       try {
-        const { data, error } = await supabase
-          .from('mix_attendance')
+        const { data, error } = await supabase.from('mix_attendance')
           .select('person_type, person_id, status')
           .eq('attendance_date', date);
 
@@ -1242,13 +1262,10 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
         if (!active) return;
 
         const records = {};
-        (data || []).forEach(r => {
-          records[`${r.person_type}:${r.person_id}`] = r.status;
-        });
+        (data || []).forEach(r => { records[`${r.person_type}:${r.person_id}`] = r.status; });
         setLoaded({ date, records, failed: false });
       } catch (err) {
         if (!active) return;
-        console.error('MIX ATTENDANCE LOAD ERROR:', err);
         setError(`تعذر تحميل التحضير: ${getErrorMessage(err)}`);
         setLoaded({ date, records: {}, failed: true });
       }
@@ -1266,8 +1283,7 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
     setSaving(current => ({ ...current, [savingKey]: true }));
     setError('');
 
-    const updateRecord = () => supabase
-      .from('mix_attendance')
+    const updateRecord = () => supabase.from('mix_attendance')
       .update({ status })
       .eq('person_type', person.type)
       .eq('person_id', person.id)
@@ -1275,80 +1291,47 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
       .select('id');
 
     try {
-      // تحديث سجل اليوم إن وجد، وإلا إضافة سجل جديد
       let { data, error } = await updateRecord();
       if (error) throw error;
 
       if (!data?.length) {
-        const { error: insertError } = await supabase
-          .from('mix_attendance')
-          .insert({
-            person_type: person.type,
-            person_id: person.id,
-            attendance_date: date,
-            status
-          });
+        const { error: insertError } = await supabase.from('mix_attendance').insert({
+          person_type: person.type,
+          person_id: person.id,
+          attendance_date: date,
+          status
+        });
 
         if (insertError?.code === '23505') {
-          // أضيف السجل في نفس اللحظة من جهاز آخر
           ({ data, error } = await updateRecord());
           if (error) throw error;
           if (!data?.length) throw insertError;
-        } else if (insertError) {
-          throw insertError;
-        }
+        } else if (insertError) throw insertError;
       }
 
       setLoaded(current => current.date === date
         ? { ...current, records: { ...current.records, [key]: status } }
         : current);
     } catch (err) {
-      console.error('MIX ATTENDANCE SAVE ERROR:', err);
       setError(`تعذر حفظ تحضير ${person.name}: ${getErrorMessage(err)}`);
     } finally {
       setSaving(current => ({ ...current, [savingKey]: false }));
     }
   }
 
-  const countOf = status => people.filter(
-    p => loaded.records[`${p.type}:${p.id}`] === status
-  ).length;
+  const countOf = status => people.filter(p => loaded.records[`${p.type}:${p.id}`] === status).length;
 
   return (
     <>
-      {ready && (
-        <div className="mix-stats">
-          {attendanceStatuses.map(s => (
-            <Stat key={s} title={s} value={countOf(s)} />
-          ))}
-        </div>
-      )}
-
-      <Panel
-        title="التحضير اليومي"
-        action={(
-          <label style={{ ...fieldLabelStyle, gridAutoFlow: 'column', alignItems: 'center' }}>
-            التاريخ
-            <input
-              type="date"
-              value={date}
-              onChange={e => e.target.value && setDate(e.target.value)}
-              style={{ ...financeInputStyle, width: 'auto', colorScheme: 'dark' }}
-            />
-          </label>
-        )}
-      >
+      {ready && <div className="mix-stats">{attendanceStatuses.map(s => <Stat key={s} title={s} value={countOf(s)} />)}</div>}
+      <Panel title="التحضير اليومي" action={
+        <label style={{ ...fieldLabelStyle, gridAutoFlow: 'column', alignItems: 'center' }}>
+          التاريخ
+          <input type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} style={{ ...financeInputStyle, width: 'auto', colorScheme: 'dark' }} />
+        </label>
+      }>
         {!ready && !failed && <p>جاري تحميل سجل التحضير...</p>}
-
-        {failed && (
-          <button
-            type="button"
-            style={editButtonStyle}
-            onClick={() => setAttempt(n => n + 1)}
-          >
-            إعادة المحاولة
-          </button>
-        )}
+        {failed && <button type="button" style={editButtonStyle} onClick={() => setAttempt(n => n + 1)}>إعادة المحاولة</button>}
 
         {ready && people.map(person => {
           const key = `${person.type}:${person.id}`;
@@ -1361,33 +1344,20 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
                 <strong>{person.name}</strong>
                 <small style={typeBadgeStyle}>{person.typeLabel}</small>
                 {isSaving && <small>جاري الحفظ...</small>}
-                {!current && !isSaving && (
-                  <small style={{ color: '#a7a7a7' }}>لم يُسجَّل</small>
-                )}
+                {!current && !isSaving && <small style={{ color: '#a7a7a7' }}>لم يُسجَّل</small>}
               </div>
-
               {admin ? (
                 <div style={statusGroupStyle}>
                   {attendanceStatuses.map(s => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={current === s}
-                      disabled={isSaving}
+                    <button key={s} type="button" aria-pressed={current === s} disabled={isSaving}
                       onClick={() => saveStatus(person, s)}
-                      style={current === s ? activeStatusStyle : editButtonStyle}
-                    >
-                      {s}
-                    </button>
+                      style={current === s ? activeStatusStyle : editButtonStyle}>{s}</button>
                   ))}
                 </div>
-              ) : (
-                current && <span style={typeBadgeStyle}>{current}</span>
-              )}
+              ) : current && <span style={typeBadgeStyle}>{current}</span>}
             </div>
           );
         })}
-
         {ready && !people.length && <p>لا يوجد أعضاء أو تابعين حتى الآن</p>}
       </Panel>
     </>
@@ -1395,21 +1365,13 @@ function AttendancePage({ members, followers, admin, date, setDate, setError }) 
 }
 
 function Stat({ title, value }) {
-  return (
-    <div className="mix-stat">
-      <small>{title}</small>
-      <strong>{value}</strong>
-    </div>
-  );
+  return <div className="mix-stat"><small>{title}</small><strong>{value}</strong></div>;
 }
 
 function Panel({ title, action, children }) {
   return (
     <section className="mix-panel">
-      <div className="mix-panel-header">
-        <h3>{title}</h3>
-        {action}
-      </div>
+      <div className="mix-panel-header"><h3>{title}</h3>{action}</div>
       {children}
     </section>
   );
@@ -1417,7 +1379,6 @@ function Panel({ title, action, children }) {
 
 function ProgressTaskCard({ task, totalBalance }) {
   if (!task) return null;
-
   const target = Number(task.target_amount || 0);
   const current = Number(totalBalance || 0);
   const remaining = Math.max(0, target - current);
@@ -1425,51 +1386,25 @@ function ProgressTaskCard({ task, totalBalance }) {
   return (
     <Panel title="تقدم المهمة المحددة">
       <div style={{ display: 'grid', gap: '12px' }}>
-        <strong style={{ color: '#d6bd83', fontSize: '18px' }}>
-          {task.title}
-        </strong>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '10px'
-        }}>
-          <strong style={{ fontSize: '22px' }}>
-            {money(current)} / {money(target)}
-          </strong>
-          <span style={{ color: '#d6bd83' }}>
-            المتبقي: {money(remaining)}
-          </span>
+        <strong style={{ color: '#d6bd83', fontSize: '18px' }}>{task.title}</strong>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+          <strong style={{ fontSize: '22px' }}>{money(current)} / {money(target)}</strong>
+          <span style={{ color: '#d6bd83' }}>المتبقي: {money(remaining)}</span>
         </div>
-        <div className="mix-progress">
-          <span
-            style={{
-              width: `${target > 0 ? Math.min(100, current / target * 100) : 0}%`
-            }}
-          />
-        </div>
+        <div className="mix-progress"><span style={{ width: `${target > 0 ? Math.min(100, current / target * 100) : 0}%` }} /></div>
       </div>
     </Panel>
   );
 }
 
-function TaskTable({
-  tasks,
-  admin,
-  changeTask,
-  setProgressTask,
-  savingProgressTask = false
-}) {
+function TaskTable({ tasks, admin, changeTask, setProgressTask, savingProgressTask = false }) {
   const [targetDrafts, setTargetDrafts] = useState({});
 
   useEffect(() => {
     setTargetDrafts(current => {
       const next = { ...current };
       tasks.forEach(task => {
-        if (next[task.id] === undefined) {
-          next[task.id] = String(task.target_amount ?? '');
-        }
+        if (next[task.id] === undefined) next[task.id] = String(task.target_amount ?? '');
       });
       return next;
     });
@@ -1480,374 +1415,52 @@ function TaskTable({
   return (
     <div className="mix-table-wrap">
       <table>
-        <thead>
-          <tr>
-            <th>المهمة</th>
-            <th>الحالة</th>
-            {admin && <th>تحديث الحالة</th>}
-            {canSetProgress && <th>مهمة التقدم المالي</th>}
-          </tr>
-        </thead>
+        <thead><tr><th>المهمة</th><th>الحالة</th>{admin && <th>تحديث الحالة</th>}{canSetProgress && <th>مهمة التقدم المالي</th>}</tr></thead>
         <tbody>
           {tasks.map(t => (
             <tr key={t.id}>
-              <td>
-                {t.title}
-                {t.is_progress_task && (
-                  <small style={{
-                    display: 'inline-block',
-                    marginRight: '8px',
-                    color: '#d6bd83'
-                  }}>
-                    • المهمة المحددة
-                  </small>
-                )}
-              </td>
+              <td>{t.title}{t.is_progress_task && <small style={{ display: 'inline-block', marginRight: '8px', color: '#d6bd83' }}>• المهمة المحددة</small>}</td>
               <td>{t.status}</td>
-              {admin && (
-                <td>
-                  <select
-                    value={t.status}
-                    onChange={e => changeTask(t.id, e.target.value)}
-                  >
-                    <option>جديدة</option>
-                    <option>قيد التنفيذ</option>
-                    <option>مكتملة</option>
-                  </select>
-                </td>
-              )}
+              {admin && <td><select value={t.status} onChange={e => changeTask(t.id, e.target.value)}><option>جديدة</option><option>قيد التنفيذ</option><option>مكتملة</option></select></td>}
               {canSetProgress && (
                 <td>
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '7px',
-                    minWidth: '190px'
-                  }}>
-                    <input
-                      type="number"
-                      min="1"
-                      step="any"
-                      value={targetDrafts[t.id] ?? ''}
-                      onChange={e => setTargetDrafts(current => ({
-                        ...current,
-                        [t.id]: e.target.value
-                      }))}
-                      placeholder="الهدف المالي"
-                      style={{ ...financeInputStyle, width: '135px', padding: '8px' }}
-                    />
-                    <button
-                      type="button"
-                      style={t.is_progress_task ? activeStatusStyle : editButtonStyle}
-                      disabled={savingProgressTask}
-                      onClick={() => setProgressTask(t.id, targetDrafts[t.id])}
-                    >
-                      {savingProgressTask
-                        ? 'جاري الحفظ...'
-                        : t.is_progress_task
-                          ? 'تحديث الهدف'
-                          : 'اعتماد كمهمة التقدم'}
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '7px', minWidth: '190px' }}>
+                    <input type="number" min="1" step="any" value={targetDrafts[t.id] ?? ''}
+                      onChange={e => setTargetDrafts(current => ({ ...current, [t.id]: e.target.value }))}
+                      placeholder="الهدف المالي" style={{ ...financeInputStyle, width: '135px', padding: '8px' }} />
+                    <button type="button" style={t.is_progress_task ? activeStatusStyle : editButtonStyle}
+                      disabled={savingProgressTask} onClick={() => setProgressTask(t.id, targetDrafts[t.id])}>
+                      {savingProgressTask ? 'جاري الحفظ...' : t.is_progress_task ? 'تحديث الهدف' : 'اعتماد كمهمة التقدم'}
                     </button>
                   </div>
                 </td>
               )}
             </tr>
           ))}
-          {!tasks.length && (
-            <tr>
-              <td colSpan={canSetProgress ? 4 : admin ? 3 : 2}>
-                لا توجد مهام
-              </td>
-            </tr>
-          )}
+          {!tasks.length && <tr><td colSpan={canSetProgress ? 4 : admin ? 3 : 2}>لا توجد مهام</td></tr>}
         </tbody>
       </table>
     </div>
   );
 }
 
-const memberNameCellStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  flexWrap: 'wrap',
-  gap: '10px',
-  minWidth: '180px'
-};
-
-const editButtonStyle = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '7px',
-  padding: '8px 11px',
-  border: '1px solid rgba(190, 160, 95, 0.5)',
-  borderRadius: '8px',
-  background: 'rgba(190, 160, 95, 0.12)',
-  color: '#d6bd83',
-  cursor: 'pointer',
-  fontWeight: 600,
-  whiteSpace: 'nowrap'
-};
-
-const attendanceRowStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  flexWrap: 'wrap',
-  gap: '12px',
-  padding: '14px 0',
-  borderBottom: '1px solid rgba(190, 160, 95, 0.18)'
-};
-
-const statusGroupStyle = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px'
-};
-
-const activeStatusStyle = {
-  ...editButtonStyle,
-  background: '#b69a5c',
-  color: '#111'
-};
-
-const typeBadgeStyle = {
-  padding: '3px 9px',
-  borderRadius: '20px',
-  border: '1px solid rgba(190, 160, 95, 0.35)',
-  color: '#d6bd83'
-};
-
-const modalOverlayStyle = {
-  position: 'fixed',
-  inset: 0,
-  zIndex: 9999,
-  background: 'rgba(0, 0, 0, 0.78)',
-  backdropFilter: 'blur(6px)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '18px'
-};
-
-const modalStyle = {
-  width: '100%',
-  maxWidth: '460px',
-  background: '#151820',
-  color: '#f5f5f5',
-  border: '1px solid rgba(190, 160, 95, 0.35)',
-  borderRadius: '16px',
-  padding: '25px',
-  boxShadow: '0 20px 70px rgba(0,0,0,0.5)'
-};
-
-const modalHeaderStyle = {
-  display: 'flex',
-  alignItems: 'flex-start',
-  justifyContent: 'space-between',
-  gap: '15px',
-  marginBottom: '25px'
-};
-
-const closeButtonStyle = {
-  border: 0,
-  background: 'transparent',
-  color: '#aaa',
-  cursor: 'pointer',
-  padding: '4px'
-};
-
-const formFieldsStyle = {
-  display: 'grid',
-  gap: '17px'
-};
-
-const fieldLabelStyle = {
-  display: 'grid',
-  gap: '8px',
-  color: '#d6bd83',
-  fontSize: '14px',
-  fontWeight: 600
-};
-
-const financeInputStyle = {
-  width: '100%',
-  boxSizing: 'border-box',
-  padding: '13px',
-  borderRadius: '8px',
-  border: '1px solid #383d48',
-  background: '#202530',
-  color: '#fff',
-  fontSize: '16px',
-  outline: 'none'
-};
-
-const modalActionsStyle = {
-  display: 'flex',
-  gap: '10px',
-  marginTop: '25px'
-};
-
-const cancelButtonStyle = {
-  flex: 1,
-  padding: '12px',
-  borderRadius: '8px',
-  border: '1px solid #444',
-  background: 'transparent',
-  color: '#ddd',
-  cursor: 'pointer'
-};
-
-const saveButtonStyle = {
-  flex: 2,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '8px',
-  padding: '12px',
-  borderRadius: '8px',
-  border: 0,
-  background: '#b69a5c',
-  color: '#111',
-  fontWeight: 700,
-  cursor: 'pointer'
-};
-
-// المقدمة السينمائية السرية - تعمل مرة عند فتح الموقع
-function ClassifiedIntro({ onFinish }) {
-  const [stage, setStage] = React.useState(0);
-
-  React.useEffect(() => {
-    const timers = [
-      window.setTimeout(() => setStage(1), 1100),
-      window.setTimeout(() => setStage(2), 2350),
-      window.setTimeout(() => setStage(3), 5200),
-      window.setTimeout(onFinish, 6250)
-    ];
-    return () => timers.forEach(window.clearTimeout);
-  }, [onFinish]);
-
-  return (
-    <div className={`mix-classified-intro stage-${stage}`} aria-label="MIX classified introduction">
-      <div className="mix-intro-grain" />
-      <div className="mix-intro-scan" />
-
-      <div className="mix-intro-logo-wrap">
-        <div className="mix-intro-mark">MI<span>X</span></div>
-        <div className="mix-intro-subtitle">GANG MANAGEMENT SYSTEM</div>
-        <div className="mix-intro-line" />
-      </div>
-
-      <div className="mix-classified-file">
-        <div className="mix-file-topline">
-          <span>SECURITY LEVEL: BLACK</span>
-          <span>FILE NO. MX-001</span>
-        </div>
-        <div className="mix-file-stamp">CLASSIFIED</div>
-        <div className="mix-file-divider" />
-        <div className="mix-file-center-logo">MI<span>X</span></div>
-        <div className="mix-file-title">MIX // PRIVATE OPERATIONS</div>
-        <div className="mix-file-meta">
-          <span>AUTHORIZED PERSONNEL ONLY</span>
-          <span>ACCESS GRANTED</span>
-        </div>
-        <div className="mix-file-bottomline">
-          <span>CONFIDENTIAL</span>
-          <span>DO NOT DISTRIBUTE</span>
-        </div>
-      </div>
-
-      <div className="mix-intro-bottom">
-        <span>INITIALIZING SECURE CONNECTION</span>
-        <span className="mix-intro-dots">•••</span>
-      </div>
-
-      <style>{`
-        .mix-classified-intro {
-          position: fixed; inset: 0; z-index: 1000000; overflow: hidden;
-          display: flex; align-items: center; justify-content: center;
-          background: #020203; color: #e8e8e8; font-family: Arial, sans-serif;
-          isolation: isolate;
-        }
-        .mix-intro-grain {
-          position: absolute; inset: -50%; pointer-events: none; opacity: .12;
-          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
-          animation: mixGrain .22s steps(2) infinite;
-        }
-        .mix-intro-scan {
-          position: absolute; inset: 0; pointer-events: none;
-          background: linear-gradient(transparent 49.8%, rgba(255,255,255,.035) 50%, transparent 50.3%);
-          background-size: 100% 7px; opacity: .25;
-        }
-        .mix-intro-logo-wrap {
-          position: absolute; text-align: center; opacity: 0; transform: scale(.72);
-          filter: blur(12px); animation: mixLogoReveal 1.35s cubic-bezier(.16,.8,.22,1) .12s forwards;
-        }
-        .mix-intro-mark, .mix-file-center-logo {
-          font-weight: 950; letter-spacing: .22em; font-size: clamp(76px, 15vw, 150px);
-          line-height: 1; color: #e8e8e8;
-          background: linear-gradient(180deg,#fff 0%,#8d9299 34%,#f7f7f7 52%,#555b63 78%,#d9dce0 100%);
-          -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-          text-shadow: 0 0 35px rgba(255,255,255,.12);
-        }
-        .mix-intro-mark span, .mix-file-center-logo span { color: #a71925; -webkit-text-fill-color: #a71925; }
-        .mix-intro-subtitle { margin-top: 17px; font-size: 10px; letter-spacing: .48em; color: #858585; }
-        .mix-intro-line { height: 1px; width: 0; margin: 22px auto 0; background: linear-gradient(90deg,transparent,#a71925,transparent); animation: mixLine 1s ease .8s forwards; }
-        .mix-classified-file {
-          position: absolute; width: min(440px, calc(100vw - 42px)); min-height: 285px;
-          padding: 22px 25px; box-sizing: border-box; border: 1px solid rgba(190,195,202,.45);
-          background: linear-gradient(145deg,rgba(25,27,31,.98),rgba(7,8,10,.99));
-          box-shadow: 0 30px 100px rgba(0,0,0,.9), inset 0 0 40px rgba(255,255,255,.025);
-          opacity: 0; transform: perspective(1000px) rotateX(18deg) translateY(80px) scale(.82);
-          transform-origin: center; clip-path: inset(0 0 100% 0);
-        }
-        .stage-1 .mix-intro-logo-wrap { animation: mixLogoAway .55s ease forwards; }
-        .stage-1 .mix-classified-file { animation: mixFileAppear .85s cubic-bezier(.2,.8,.2,1) forwards; }
-        .stage-2 .mix-classified-file { animation: mixFileOpen 1.2s cubic-bezier(.2,.75,.2,1) forwards; }
-        .mix-file-topline, .mix-file-meta, .mix-file-bottomline {
-          display: flex; justify-content: space-between; gap: 12px; color: #9b9da2;
-          font-size: 8px; letter-spacing: .16em;
-        }
-        .mix-file-stamp {
-          display: table; margin: 28px auto 15px; padding: 7px 15px;
-          border: 2px solid #a71925; color: #c72b37; font-size: 19px;
-          font-weight: 900; letter-spacing: .22em; transform: rotate(-5deg);
-          text-shadow: 0 0 12px rgba(167,25,37,.3);
-        }
-        .mix-file-divider { height: 1px; background: linear-gradient(90deg,transparent,#74777d,transparent); }
-        .mix-file-center-logo { margin: 12px 0 4px; text-align: center; font-size: 55px; letter-spacing: .18em; }
-        .mix-file-title { text-align: center; color: #c5c6c9; font-size: 9px; letter-spacing: .25em; }
-        .mix-file-meta { margin-top: 19px; color: #777b82; }
-        .mix-file-meta span:last-child { color: #b52a35; }
-        .mix-file-bottomline { margin-top: 20px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.12); }
-        .mix-intro-bottom {
-          position: absolute; bottom: 34px; display: flex; gap: 12px; align-items: center;
-          color: #777; font-size: 8px; letter-spacing: .24em; opacity: .75;
-        }
-        .mix-intro-dots { color: #b3222e; letter-spacing: .3em; animation: mixBlink .8s steps(2) infinite; }
-        .stage-3 { animation: mixScreenExit 1.05s cubic-bezier(.7,0,.2,1) forwards; }
-        @keyframes mixLogoReveal { to { opacity: 1; transform: scale(1); filter: blur(0); } }
-        @keyframes mixLogoAway { to { opacity: 0; transform: scale(1.12); filter: blur(8px); } }
-        @keyframes mixLine { to { width: 100%; } }
-        @keyframes mixFileAppear { 0% { opacity: 0; transform: perspective(1000px) rotateX(18deg) translateY(80px) scale(.82); clip-path: inset(0 0 100% 0); } 100% { opacity: 1; transform: perspective(1000px) rotateX(0) translateY(0) scale(1); clip-path: inset(0 0 0 0); } }
-        @keyframes mixFileOpen { 0% { transform: perspective(1000px) rotateX(0) scale(1); } 55% { transform: perspective(1000px) rotateX(-9deg) scale(1.035); box-shadow: 0 40px 120px rgba(120,10,20,.2),0 30px 100px #000; } 100% { transform: perspective(1000px) rotateX(0) scale(1.02); } }
-        @keyframes mixScreenExit { to { opacity: 0; transform: scale(1.12); filter: blur(12px); visibility: hidden; } }
-        @keyframes mixGrain { 0% { transform: translate(0,0); } 25% { transform: translate(2%,-1%); } 50% { transform: translate(-1%,2%); } 75% { transform: translate(1%,1%); } 100% { transform: translate(-2%,-1%); } }
-        @keyframes mixBlink { 50% { opacity: .25; } }
-        @media (prefers-reduced-motion: reduce) { .mix-classified-intro * { animation-duration: .01ms !important; } }
-      `}</style>
-    </div>
-  );
-}
+const memberNameCellStyle = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', minWidth: '180px' };
+const editButtonStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', padding: '8px 11px', border: '1px solid rgba(190,160,95,.5)', borderRadius: '8px', background: 'rgba(190,160,95,.12)', color: '#d6bd83', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' };
+const attendanceRowStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', padding: '14px 0', borderBottom: '1px solid rgba(190,160,95,.18)' };
+const statusGroupStyle = { display: 'flex', flexWrap: 'wrap', gap: '8px' };
+const activeStatusStyle = { ...editButtonStyle, background: '#b69a5c', color: '#111' };
+const typeBadgeStyle = { padding: '3px 9px', borderRadius: '20px', border: '1px solid rgba(190,160,95,.35)', color: '#d6bd83' };
+const modalOverlayStyle = { position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,.78)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '18px' };
+const modalStyle = { width: '100%', maxWidth: '460px', background: '#151820', color: '#f5f5f5', border: '1px solid rgba(190,160,95,.35)', borderRadius: '16px', padding: '25px', boxShadow: '0 20px 70px rgba(0,0,0,.5)' };
+const modalHeaderStyle = { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '15px', marginBottom: '25px' };
+const closeButtonStyle = { border: 0, background: 'transparent', color: '#aaa', cursor: 'pointer', padding: '4px' };
+const formFieldsStyle = { display: 'grid', gap: '17px' };
+const fieldLabelStyle = { display: 'grid', gap: '8px', color: '#d6bd83', fontSize: '14px', fontWeight: 600 };
+const financeInputStyle = { width: '100%', boxSizing: 'border-box', padding: '13px', borderRadius: '8px', border: '1px solid #383d48', background: '#202530', color: '#fff', fontSize: '16px', outline: 'none' };
+const modalActionsStyle = { display: 'flex', gap: '10px', marginTop: '25px' };
+const cancelButtonStyle = { flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid #444', background: 'transparent', color: '#ddd', cursor: 'pointer' };
+const saveButtonStyle = { flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px', borderRadius: '8px', border: 0, background: '#b69a5c', color: '#111', fontWeight: 700, cursor: 'pointer' };
 
 export default function App() {
-  const [showIntro, setShowIntro] = React.useState(true);
-  const finishIntro = React.useCallback(() => setShowIntro(false), []);
-  return (
-    <>
-      <MixDashboard />
-      {showIntro && <ClassifiedIntro onFinish={finishIntro} />}
-    </>
-  );
+  return <MixDashboard />;
 }
