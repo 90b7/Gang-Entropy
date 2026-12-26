@@ -38,7 +38,7 @@ function getErrorMessage(error) {
   ].filter(Boolean).join(' — ');
 }
 
-export default function App() {
+function MixDashboard() {
   const [session, setSession] = useState(null);
   const [role, setRole] = useState('');
   const [page, setPage] = useState('home');
@@ -1513,3 +1513,141 @@ const saveButtonStyle = {
   fontWeight: 700,
   cursor: 'pointer'
 };
+
+// المقدمة السينمائية السرية - تعمل مرة عند فتح الموقع
+function ClassifiedIntro({ onFinish }) {
+  const [stage, setStage] = React.useState(0);
+
+  React.useEffect(() => {
+    const timers = [
+      window.setTimeout(() => setStage(1), 1100),
+      window.setTimeout(() => setStage(2), 2350),
+      window.setTimeout(() => setStage(3), 5200),
+      window.setTimeout(onFinish, 6250)
+    ];
+    return () => timers.forEach(window.clearTimeout);
+  }, [onFinish]);
+
+  return (
+    <div className={`mix-classified-intro stage-${stage}`} aria-label="MIX classified introduction">
+      <div className="mix-intro-grain" />
+      <div className="mix-intro-scan" />
+
+      <div className="mix-intro-logo-wrap">
+        <div className="mix-intro-mark">MI<span>X</span></div>
+        <div className="mix-intro-subtitle">GANG MANAGEMENT SYSTEM</div>
+        <div className="mix-intro-line" />
+      </div>
+
+      <div className="mix-classified-file">
+        <div className="mix-file-topline">
+          <span>SECURITY LEVEL: BLACK</span>
+          <span>FILE NO. MX-001</span>
+        </div>
+        <div className="mix-file-stamp">CLASSIFIED</div>
+        <div className="mix-file-divider" />
+        <div className="mix-file-center-logo">MI<span>X</span></div>
+        <div className="mix-file-title">MIX // PRIVATE OPERATIONS</div>
+        <div className="mix-file-meta">
+          <span>AUTHORIZED PERSONNEL ONLY</span>
+          <span>ACCESS GRANTED</span>
+        </div>
+        <div className="mix-file-bottomline">
+          <span>CONFIDENTIAL</span>
+          <span>DO NOT DISTRIBUTE</span>
+        </div>
+      </div>
+
+      <div className="mix-intro-bottom">
+        <span>INITIALIZING SECURE CONNECTION</span>
+        <span className="mix-intro-dots">•••</span>
+      </div>
+
+      <style>{`
+        .mix-classified-intro {
+          position: fixed; inset: 0; z-index: 1000000; overflow: hidden;
+          display: flex; align-items: center; justify-content: center;
+          background: #020203; color: #e8e8e8; font-family: Arial, sans-serif;
+          isolation: isolate;
+        }
+        .mix-intro-grain {
+          position: absolute; inset: -50%; pointer-events: none; opacity: .12;
+          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+          animation: mixGrain .22s steps(2) infinite;
+        }
+        .mix-intro-scan {
+          position: absolute; inset: 0; pointer-events: none;
+          background: linear-gradient(transparent 49.8%, rgba(255,255,255,.035) 50%, transparent 50.3%);
+          background-size: 100% 7px; opacity: .25;
+        }
+        .mix-intro-logo-wrap {
+          position: absolute; text-align: center; opacity: 0; transform: scale(.72);
+          filter: blur(12px); animation: mixLogoReveal 1.35s cubic-bezier(.16,.8,.22,1) .12s forwards;
+        }
+        .mix-intro-mark, .mix-file-center-logo {
+          font-weight: 950; letter-spacing: .22em; font-size: clamp(76px, 15vw, 150px);
+          line-height: 1; color: #e8e8e8;
+          background: linear-gradient(180deg,#fff 0%,#8d9299 34%,#f7f7f7 52%,#555b63 78%,#d9dce0 100%);
+          -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+          text-shadow: 0 0 35px rgba(255,255,255,.12);
+        }
+        .mix-intro-mark span, .mix-file-center-logo span { color: #a71925; -webkit-text-fill-color: #a71925; }
+        .mix-intro-subtitle { margin-top: 17px; font-size: 10px; letter-spacing: .48em; color: #858585; }
+        .mix-intro-line { height: 1px; width: 0; margin: 22px auto 0; background: linear-gradient(90deg,transparent,#a71925,transparent); animation: mixLine 1s ease .8s forwards; }
+        .mix-classified-file {
+          position: absolute; width: min(440px, calc(100vw - 42px)); min-height: 285px;
+          padding: 22px 25px; box-sizing: border-box; border: 1px solid rgba(190,195,202,.45);
+          background: linear-gradient(145deg,rgba(25,27,31,.98),rgba(7,8,10,.99));
+          box-shadow: 0 30px 100px rgba(0,0,0,.9), inset 0 0 40px rgba(255,255,255,.025);
+          opacity: 0; transform: perspective(1000px) rotateX(18deg) translateY(80px) scale(.82);
+          transform-origin: center; clip-path: inset(0 0 100% 0);
+        }
+        .stage-1 .mix-intro-logo-wrap { animation: mixLogoAway .55s ease forwards; }
+        .stage-1 .mix-classified-file { animation: mixFileAppear .85s cubic-bezier(.2,.8,.2,1) forwards; }
+        .stage-2 .mix-classified-file { animation: mixFileOpen 1.2s cubic-bezier(.2,.75,.2,1) forwards; }
+        .mix-file-topline, .mix-file-meta, .mix-file-bottomline {
+          display: flex; justify-content: space-between; gap: 12px; color: #9b9da2;
+          font-size: 8px; letter-spacing: .16em;
+        }
+        .mix-file-stamp {
+          display: table; margin: 28px auto 15px; padding: 7px 15px;
+          border: 2px solid #a71925; color: #c72b37; font-size: 19px;
+          font-weight: 900; letter-spacing: .22em; transform: rotate(-5deg);
+          text-shadow: 0 0 12px rgba(167,25,37,.3);
+        }
+        .mix-file-divider { height: 1px; background: linear-gradient(90deg,transparent,#74777d,transparent); }
+        .mix-file-center-logo { margin: 12px 0 4px; text-align: center; font-size: 55px; letter-spacing: .18em; }
+        .mix-file-title { text-align: center; color: #c5c6c9; font-size: 9px; letter-spacing: .25em; }
+        .mix-file-meta { margin-top: 19px; color: #777b82; }
+        .mix-file-meta span:last-child { color: #b52a35; }
+        .mix-file-bottomline { margin-top: 20px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.12); }
+        .mix-intro-bottom {
+          position: absolute; bottom: 34px; display: flex; gap: 12px; align-items: center;
+          color: #777; font-size: 8px; letter-spacing: .24em; opacity: .75;
+        }
+        .mix-intro-dots { color: #b3222e; letter-spacing: .3em; animation: mixBlink .8s steps(2) infinite; }
+        .stage-3 { animation: mixScreenExit 1.05s cubic-bezier(.7,0,.2,1) forwards; }
+        @keyframes mixLogoReveal { to { opacity: 1; transform: scale(1); filter: blur(0); } }
+        @keyframes mixLogoAway { to { opacity: 0; transform: scale(1.12); filter: blur(8px); } }
+        @keyframes mixLine { to { width: 100%; } }
+        @keyframes mixFileAppear { 0% { opacity: 0; transform: perspective(1000px) rotateX(18deg) translateY(80px) scale(.82); clip-path: inset(0 0 100% 0); } 100% { opacity: 1; transform: perspective(1000px) rotateX(0) translateY(0) scale(1); clip-path: inset(0 0 0 0); } }
+        @keyframes mixFileOpen { 0% { transform: perspective(1000px) rotateX(0) scale(1); } 55% { transform: perspective(1000px) rotateX(-9deg) scale(1.035); box-shadow: 0 40px 120px rgba(120,10,20,.2),0 30px 100px #000; } 100% { transform: perspective(1000px) rotateX(0) scale(1.02); } }
+        @keyframes mixScreenExit { to { opacity: 0; transform: scale(1.12); filter: blur(12px); visibility: hidden; } }
+        @keyframes mixGrain { 0% { transform: translate(0,0); } 25% { transform: translate(2%,-1%); } 50% { transform: translate(-1%,2%); } 75% { transform: translate(1%,1%); } 100% { transform: translate(-2%,-1%); } }
+        @keyframes mixBlink { 50% { opacity: .25; } }
+        @media (prefers-reduced-motion: reduce) { .mix-classified-intro * { animation-duration: .01ms !important; } }
+      `}</style>
+    </div>
+  );
+}
+
+export default function App() {
+  const [showIntro, setShowIntro] = React.useState(true);
+  const finishIntro = React.useCallback(() => setShowIntro(false), []);
+  return (
+    <>
+      <MixDashboard />
+      {showIntro && <ClassifiedIntro onFinish={finishIntro} />}
+    </>
+  );
+}
