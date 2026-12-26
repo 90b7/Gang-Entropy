@@ -260,7 +260,8 @@ function MixDashboard() {
     }
 
     setSession(data.session);
-    await loadData(data.user);
+    const loadedSuccessfully = await loadData(data.user);
+    if (loadedSuccessfully) setShowLoginIntro(true);
     setBusy(false);
   }
 
@@ -535,7 +536,7 @@ function MixDashboard() {
         <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
         <main className="mix-login">
           <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
-          <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+          <VolumeControl audioRef={audioRef} volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
         <div className="mix-login-card">
           <div className="mix-logo">M<span>I</span>X</div>
           <h2>جاري الاتصال بنظام MIX...</h2>
@@ -551,7 +552,7 @@ function MixDashboard() {
         <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
         <main className="mix-login">
           <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
-          <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+          <VolumeControl audioRef={audioRef} volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
         <div className="mix-login-card">
           <div className="mix-logo">M<span>I</span>X</div>
           <small className="mix-kicker">GANG MANAGEMENT SYSTEM</small>
@@ -604,7 +605,7 @@ function MixDashboard() {
   return (
     <>
     <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
-    <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+    <VolumeControl audioRef={audioRef} volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
     {showLoginIntro && <LoginSuccessIntro onFinish={() => setShowLoginIntro(false)} />}
     <div className="mix-app" dir="rtl">
       <style>{`.mix-appearance-form{width:100%}.mix-appearance-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.mix-appearance-controls{display:grid;gap:11px}.mix-appearance-controls label{color:#d6d6d6;font-size:13px}.mix-appearance-controls input[type=file]{padding:10px;background:#101014;border:1px solid #373037;border-radius:8px;color:#ddd}.mix-appearance-controls input[type=range]{width:100%;accent-color:#b21f32}.mix-appearance-controls button{padding:13px;border:0;border-radius:9px;background:linear-gradient(120deg,#a71925,#5b1019);color:white;font-weight:800;cursor:pointer}.mix-appearance-preview{height:290px;position:relative;overflow:hidden;border:1px solid rgba(180,35,50,.5);border-radius:12px;background:#08080b;display:grid;place-items:center}.mix-appearance-preview small{position:absolute;z-index:2;top:10px;right:12px;background:#000a;padding:5px 9px;border-radius:5px}.mix-appearance-preview img{width:100%;height:100%;object-fit:cover}.mix-preview-empty{font-size:64px;letter-spacing:14px;color:#aaa}@media(max-width:700px){.mix-appearance-grid{grid-template-columns:1fr}.mix-appearance-preview{height:210px}}`}</style>
@@ -1158,10 +1159,10 @@ function AudioLayer({ audioRef, session, volume, muted, musicUrl }) {
   );
 }
 
-function VolumeControl({ volume, setVolume, muted, setMuted }) {
+function VolumeControl({ audioRef, volume, setVolume, muted, setMuted }) {
   return (
     <div className="mix-volume-control" dir="ltr">
-      <button type="button" onClick={() => setMuted(v => !v)} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>
+      <button type="button" onClick={() => { const nextMuted = !muted; setMuted(nextMuted); if (!nextMuted && audioRef?.current) { audioRef.current.muted = false; audioRef.current.volume = Math.max(0, Math.min(100, Number(volume) || 0)) / 100; const playResult = audioRef.current.play(); if (playResult?.catch) playResult.catch(() => {}); } }} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>
         {muted || Number(volume) === 0 ? '🔇' : '🔊'}
       </button>
       <input
@@ -1888,7 +1889,7 @@ function LoginStyles() {
       .mix-login-photo { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; animation: mixPhotoIn 1.1s ease both; filter: saturate(.72) contrast(1.12); }
       .mix-login-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(9,10,14,.24), rgba(4,5,8,.86) 76%), linear-gradient(135deg,rgba(91,8,18,.22),transparent 55%); }
       .mix-login:before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 4px); }
-      .mix-login-card { position: relative; z-index: 2; width: min(440px,100%); padding: 38px 36px 30px; border: 1px solid rgba(190,35,50,.48); border-radius: 15px; background: linear-gradient(145deg,rgba(12,14,19,.96),rgba(5,6,9,.96)); box-shadow: 0 28px 100px rgba(0,0,0,.72), inset 0 0 40px rgba(180,30,45,.045); backdrop-filter: blur(16px); text-align: center; }
+      .mix-login-card { position: relative; z-index: 2; width: min(440px,100%); padding: 38px 36px 30px; border: 1px solid rgba(190,35,50,.48); border-radius: 15px; background: linear-gradient(145deg,rgba(12,14,19,.34),rgba(5,6,9,.28)); box-shadow: 0 28px 100px rgba(0,0,0,.42), inset 0 0 40px rgba(180,30,45,.035); backdrop-filter: blur(5px); text-align: center; }
       .mix-logo { color: #f2eee6; font: 800 58px/1 'Rajdhani',sans-serif; letter-spacing: 12px; text-shadow: 0 0 30px rgba(190,35,50,.20); }
       .mix-logo span { color: #b51f32; }
       .mix-kicker { display: block; margin-top: 15px; color: #d94753; font: 600 10px 'Rajdhani',sans-serif; letter-spacing: 3px; }
@@ -1908,7 +1909,18 @@ function LoginStyles() {
       .mix-volume-control button { border: 0; background: transparent; color: inherit; font-size: 17px; }
       .mix-volume-control input { width: 85px; accent-color: #e02b40; }
       .mix-volume-control span { min-width: 30px; font: 600 10px 'Rajdhani',sans-serif; }
-      .mix-access-intro { position: fixed; inset: 0; z-index: 999999; display: grid; place-items: center; background: #030406; color: #eee; }
+      .mix-access-intro { position: fixed; inset: 0; z-index: 999999; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at center,rgba(75,10,18,.42),rgba(2,3,6,.97) 72%); color: #eee; animation: mixAccessFade .35s ease both; }
+      .mix-access-grid { position:absolute; inset:0; opacity:.18; background-image:linear-gradient(rgba(190,35,50,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(190,35,50,.22) 1px,transparent 1px); background-size:42px 42px; mask-image:radial-gradient(ellipse,black,transparent 75%); }
+      .mix-access-card { position:relative; width:min(460px,calc(100% - 36px)); padding:48px 28px; text-align:center; border:1px solid rgba(205,43,58,.58); background:rgba(5,7,11,.72); box-shadow:0 0 80px rgba(175,20,40,.18),inset 0 0 45px rgba(180,25,42,.08); backdrop-filter:blur(12px); animation:mixAccessCard .65s cubic-bezier(.2,.8,.2,1) both; }
+      .mix-access-card small { color:#e45b68; font:600 10px Rajdhani,sans-serif; letter-spacing:4px; }
+      .mix-access-logo { margin:18px 0 12px; color:#f5f2f0; font:800 76px/1 Rajdhani,sans-serif; letter-spacing:14px; }
+      .mix-access-logo span { color:#c32338; }
+      .mix-access-card strong { display:block; color:#f5f5f5; font:700 18px Rajdhani,sans-serif; letter-spacing:5px; }
+      .mix-access-card p { margin:12px 0 0; color:#a7a7ad; font-size:11px; letter-spacing:2px; }
+      .mix-access-line { height:2px; width:0; margin:25px auto 0; background:linear-gradient(90deg,transparent,#d22b40,transparent); animation:mixAccessLine 2.8s ease .2s forwards; }
+      @keyframes mixAccessFade { from{opacity:0} to{opacity:1} }
+      @keyframes mixAccessCard { from{opacity:0;transform:translateY(18px) scale(.96)} to{opacity:1;transform:translateY(0) scale(1)} }
+      @keyframes mixAccessLine { to{width:90%} }
       @keyframes mixPhotoIn { from { opacity: .35; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
       @media(max-width:520px) { .mix-login-card { padding: 30px 22px 24px; } .mix-logo { font-size: 49px; } .mix-volume-control { left: 12px; bottom: 12px; } }
     `}</style>
