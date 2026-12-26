@@ -70,9 +70,7 @@ function MixDashboard() {
   const audioRef = React.useRef(null);
   const [showLoginIntro, setShowLoginIntro] = useState(false);
   const [siteSettings, setSiteSettings] = useState({ background_url: '', music_url: '', background_x: 50, background_y: 50, background_zoom: 100, volume: 65 });
-  const [backgroundFile, setBackgroundFile] = useState(null);
   const [musicFile, setMusicFile] = useState(null);
-  const [previewBackground, setPreviewBackground] = useState('');
   const [savingAppearance, setSavingAppearance] = useState(false);
 
   const admin = role === 'admin';
@@ -504,12 +502,6 @@ function MixDashboard() {
     setError('');
     try {
       let next = { ...siteSettings };
-      if (backgroundFile) {
-        const path = `backgrounds/mix-${Date.now()}-${backgroundFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
-        const { error: uploadError } = await supabase.storage.from('mix-assets').upload(path, backgroundFile, { upsert: true });
-        if (uploadError) throw uploadError;
-        next.background_url = supabase.storage.from('mix-assets').getPublicUrl(path).data.publicUrl;
-      }
       if (musicFile) {
         const path = `music/mix-${Date.now()}-${musicFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
         const { error: uploadError } = await supabase.storage.from('mix-assets').upload(path, musicFile, { upsert: true });
@@ -519,9 +511,7 @@ function MixDashboard() {
       const { error: saveError } = await supabase.from('mix_site_settings').upsert({ id: 'global', settings: next });
       if (saveError) throw saveError;
       setSiteSettings(next);
-      setBackgroundFile(null);
       setMusicFile(null);
-      setPreviewBackground('');
       setError('تم حفظ إعدادات MIX وتطبيقها بنجاح.');
     } catch (err) {
       setError(`تعذر حفظ إعدادات المظهر: ${getErrorMessage(err)}`);
@@ -535,7 +525,7 @@ function MixDashboard() {
       <>
         <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
         <main className="mix-login">
-          <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
+          <LoginSlideshow />
           <VolumeControl audioRef={audioRef} volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
         <div className="mix-login-card">
           <div className="mix-logo">M<span>I</span>X</div>
@@ -551,7 +541,7 @@ function MixDashboard() {
       <>
         <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} musicUrl={siteSettings.music_url} />
         <main className="mix-login">
-          <LoginSlideshow backgroundUrl={siteSettings.background_url} backgroundX={siteSettings.background_x} backgroundY={siteSettings.background_y} backgroundZoom={siteSettings.background_zoom} />
+          <LoginSlideshow />
           <VolumeControl audioRef={audioRef} volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
         <div className="mix-login-card">
           <div className="mix-logo">M<span>I</span>X</div>
@@ -957,23 +947,15 @@ function MixDashboard() {
               <form className="mix-appearance-form" onSubmit={saveAppearance}>
                 <div className="mix-appearance-grid">
                   <div className="mix-appearance-controls">
-                    <label>رفع صورة خلفية شاشة الدخول</label>
-                    <input type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0]; setBackgroundFile(f || null); setPreviewBackground(f ? URL.createObjectURL(f) : ''); }} />
-                    <label>تكبير الصورة: {siteSettings.background_zoom}%</label>
-                    <input type="range" min="100" max="180" value={siteSettings.background_zoom} onChange={e => setSiteSettings(v => ({ ...v, background_zoom: Number(e.target.value) }))} />
-                    <label>تحريك أفقي: {siteSettings.background_x}%</label>
-                    <input type="range" min="0" max="100" value={siteSettings.background_x} onChange={e => setSiteSettings(v => ({ ...v, background_x: Number(e.target.value) }))} />
-                    <label>تحريك عمودي: {siteSettings.background_y}%</label>
-                    <input type="range" min="0" max="100" value={siteSettings.background_y} onChange={e => setSiteSettings(v => ({ ...v, background_y: Number(e.target.value) }))} />
+                    <div className="mix-slideshow-note">
+                      <strong>خلفية تسجيل الدخول</strong>
+                      <span>صور أعضاء MIX السبعة تتبدل تلقائياً بشكل مستمر. لا تحتاج إلى رفع أي صور.</span>
+                    </div>
                     <label>رفع مقطع موسيقي جديد</label>
                     <input type="file" accept="audio/*" onChange={e => setMusicFile(e.target.files?.[0] || null)} />
                     <label>مستوى الصوت: {siteSettings.volume ?? volume}%</label>
                     <input type="range" min="0" max="100" value={siteSettings.volume ?? volume} onChange={e => { const v = Number(e.target.value); setSiteSettings(x => ({ ...x, volume: v })); setVolume(v); }} />
                     <button type="submit" disabled={savingAppearance}>{savingAppearance ? 'جاري الحفظ...' : 'حفظ وتطبيق الإعدادات'}</button>
-                  </div>
-                  <div className="mix-appearance-preview">
-                    <small>معاينة الخلفية</small>
-                    {(previewBackground || siteSettings.background_url) ? <img src={previewBackground || siteSettings.background_url} alt="معاينة خلفية MIX" style={{ objectPosition: `${siteSettings.background_x}% ${siteSettings.background_y}%`, transform: `scale(${siteSettings.background_zoom / 100})` }} /> : <div className="mix-preview-empty">MIX</div>}
                   </div>
                 </div>
               </form>
@@ -1178,7 +1160,7 @@ function VolumeControl({ audioRef, volume, setVolume, muted, setMuted }) {
   );
 }
 
-function LoginSlideshow({ backgroundUrl, backgroundX = 50, backgroundY = 50, backgroundZoom = 100 }) {
+function LoginSlideshow() {
   const slideshowImages = [
     '/members/1.png',
     '/members/2.jpg',
@@ -1211,24 +1193,14 @@ function LoginSlideshow({ backgroundUrl, backgroundX = 50, backgroundY = 50, bac
   }
 
   return (
-    <div
-      className="mix-login-slideshow"
-      aria-hidden="true"
-      style={backgroundUrl ? {
-        backgroundImage: `url(${backgroundUrl})`,
-        backgroundSize: `${backgroundZoom}%`,
-        backgroundPosition: `${backgroundX}% ${backgroundY}%`
-      } : undefined}
-    >
-      {!backgroundUrl && (
-        <img
-          key={slideshowImages[current]}
-          className="mix-login-photo"
-          src={slideshowImages[current]}
-          alt=""
-          onError={handleImageError}
-        />
-      )}
+    <div className="mix-login-slideshow" aria-hidden="true">
+      <img
+        key={slideshowImages[current]}
+        className="mix-login-photo"
+        src={slideshowImages[current]}
+        alt=""
+        onError={handleImageError}
+      />
       <div className="mix-login-shade" />
     </div>
   );
