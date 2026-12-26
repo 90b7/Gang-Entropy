@@ -1024,7 +1024,7 @@ function MixDashboard() {
           <form style={modalStyle} onSubmit={saveFinance}>
             <div style={modalHeaderStyle}>
               <div>
-                <small style={{ color: '#b5a06a' }}>MIX FINANCIAL CONTROL</small>
+                <small style={{ color: '#ef5965' }}>MIX FINANCIAL CONTROL</small>
                 <h2 style={{ margin: '8px 0 0' }}>
                   {editingType === 'follower'
                     ? 'تعديل بيانات التابع'
@@ -1178,49 +1178,56 @@ function VolumeControl({ volume, setVolume, muted, setMuted }) {
 }
 
 function LoginSlideshow({ backgroundUrl, backgroundX = 50, backgroundY = 50, backgroundZoom = 100 }) {
-  const total = 6;
-  const [current, setCurrent] = React.useState(1);
-  const [failed, setFailed] = React.useState([]);
+  const slideshowImages = [
+    '/members/1.png',
+    '/members/2.jpg',
+    '/members/3.png',
+    '/members/4.png',
+    '/members/5.png',
+    '/members/6.jpg',
+    '/members/7.png'
+  ];
+
+  const [current, setCurrent] = React.useState(0);
 
   React.useEffect(() => {
-    let active = true;
-    let timer;
+    // تحميل الصور مسبقاً حتى يكون الانتقال بينها سلساً.
+    slideshowImages.forEach(src => {
+      const image = new Image();
+      image.src = src;
+    });
 
-    const findAndShowNext = (from) => {
-      let checked = 0;
-      const tryImage = (candidate) => {
-        if (!active || checked >= total) return;
-        const number = ((candidate - 1) % total) + 1;
-        checked += 1;
-        if (failed.includes(number) || number === current) {
-          tryImage(number + 1);
-          return;
-        }
-        const image = new Image();
-        image.onload = () => {
-          if (!active) return;
-          setCurrent(number);
-        };
-        image.onerror = () => {
-          if (!active) return;
-          setFailed(old => old.includes(number) ? old : [...old, number]);
-          tryImage(number + 1);
-        };
-        image.src = `/members/${number}.jpg`;
-      };
-      tryImage(from);
-    };
+    const timer = window.setInterval(() => {
+      setCurrent(previous => (previous + 1) % slideshowImages.length);
+    }, 2400);
 
-    timer = window.setInterval(() => findAndShowNext(current + 1), 2400);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [current, failed]);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function handleImageError() {
+    console.error('تعذر تحميل صورة السلايدشو:', slideshowImages[current]);
+    setCurrent(previous => (previous + 1) % slideshowImages.length);
+  }
 
   return (
-    <div className="mix-login-slideshow" aria-hidden="true" style={backgroundUrl ? { backgroundImage: `url(${backgroundUrl})`, backgroundSize: `${backgroundZoom}%`, backgroundPosition: `${backgroundX}% ${backgroundY}%` } : undefined}>
-      {!backgroundUrl && <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />}
+    <div
+      className="mix-login-slideshow"
+      aria-hidden="true"
+      style={backgroundUrl ? {
+        backgroundImage: `url(${backgroundUrl})`,
+        backgroundSize: `${backgroundZoom}%`,
+        backgroundPosition: `${backgroundX}% ${backgroundY}%`
+      } : undefined}
+    >
+      {!backgroundUrl && (
+        <img
+          key={slideshowImages[current]}
+          className="mix-login-photo"
+          src={slideshowImages[current]}
+          alt=""
+          onError={handleImageError}
+        />
+      )}
       <div className="mix-login-shade" />
     </div>
   );
@@ -1456,7 +1463,7 @@ function ProgressTaskCard({ task, totalBalance }) {
   return (
     <Panel title="تقدم المهمة المحددة">
       <div style={{ display: 'grid', gap: '12px' }}>
-        <strong style={{ color: '#d6bd83', fontSize: '18px' }}>
+        <strong style={{ color: '#ff6b75', fontSize: '18px' }}>
           {task.title}
         </strong>
         <div style={{
@@ -1469,7 +1476,7 @@ function ProgressTaskCard({ task, totalBalance }) {
           <strong style={{ fontSize: '22px' }}>
             {money(current)} / {money(target)}
           </strong>
-          <span style={{ color: '#d6bd83' }}>
+          <span style={{ color: '#ff6b75' }}>
             المتبقي: {money(remaining)}
           </span>
         </div>
@@ -1528,7 +1535,7 @@ function TaskTable({
                   <small style={{
                     display: 'inline-block',
                     marginRight: '8px',
-                    color: '#d6bd83'
+                    color: '#ff6b75'
                   }}>
                     • المهمة المحددة
                   </small>
@@ -1612,10 +1619,10 @@ const editButtonStyle = {
   justifyContent: 'center',
   gap: '7px',
   padding: '8px 11px',
-  border: '1px solid rgba(190, 160, 95, 0.5)',
+  border: '1px solid rgba(190, 35, 50, 0.55)',
   borderRadius: '8px',
-  background: 'rgba(190, 160, 95, 0.12)',
-  color: '#d6bd83',
+  background: 'rgba(190, 35, 50, 0.14)',
+  color: '#ff6b75',
   cursor: 'pointer',
   fontWeight: 600,
   whiteSpace: 'nowrap'
@@ -1628,7 +1635,7 @@ const attendanceRowStyle = {
   flexWrap: 'wrap',
   gap: '12px',
   padding: '14px 0',
-  borderBottom: '1px solid rgba(190, 160, 95, 0.18)'
+  borderBottom: '1px solid rgba(190, 35, 50, 0.20)'
 };
 
 const statusGroupStyle = {
@@ -1639,15 +1646,15 @@ const statusGroupStyle = {
 
 const activeStatusStyle = {
   ...editButtonStyle,
-  background: '#b69a5c',
+  background: '#b51f32',
   color: '#111'
 };
 
 const typeBadgeStyle = {
   padding: '3px 9px',
   borderRadius: '20px',
-  border: '1px solid rgba(190, 160, 95, 0.35)',
-  color: '#d6bd83'
+  border: '1px solid rgba(190, 35, 50, 0.38)',
+  color: '#ff6b75'
 };
 
 const modalOverlayStyle = {
@@ -1667,7 +1674,7 @@ const modalStyle = {
   maxWidth: '460px',
   background: '#151820',
   color: '#f5f5f5',
-  border: '1px solid rgba(190, 160, 95, 0.35)',
+  border: '1px solid rgba(190, 35, 50, 0.38)',
   borderRadius: '16px',
   padding: '25px',
   boxShadow: '0 20px 70px rgba(0,0,0,0.5)'
@@ -1697,7 +1704,7 @@ const formFieldsStyle = {
 const fieldLabelStyle = {
   display: 'grid',
   gap: '8px',
-  color: '#d6bd83',
+  color: '#ff6b75',
   fontSize: '14px',
   fontWeight: 600
 };
@@ -1739,7 +1746,7 @@ const saveButtonStyle = {
   padding: '12px',
   borderRadius: '8px',
   border: 0,
-  background: '#b69a5c',
+  background: '#b51f32',
   color: '#111',
   fontWeight: 700,
   cursor: 'pointer'
@@ -1881,25 +1888,25 @@ function LoginStyles() {
       .mix-login-photo { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; animation: mixPhotoIn 1.1s ease both; filter: saturate(.72) contrast(1.12); }
       .mix-login-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(9,10,14,.24), rgba(4,5,8,.86) 76%), linear-gradient(135deg,rgba(91,8,18,.22),transparent 55%); }
       .mix-login:before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 4px); }
-      .mix-login-card { position: relative; z-index: 2; width: min(440px,100%); padding: 38px 36px 30px; border: 1px solid rgba(190,160,95,.4); border-radius: 15px; background: linear-gradient(145deg,rgba(12,14,19,.96),rgba(5,6,9,.96)); box-shadow: 0 28px 100px rgba(0,0,0,.72), inset 0 0 40px rgba(180,30,45,.045); backdrop-filter: blur(16px); text-align: center; }
-      .mix-logo { color: #f2eee6; font: 800 58px/1 'Rajdhani',sans-serif; letter-spacing: 12px; text-shadow: 0 0 30px rgba(190,160,95,.14); }
-      .mix-logo span { color: #b69a5c; }
-      .mix-kicker { display: block; margin-top: 15px; color: #a58b59; font: 600 10px 'Rajdhani',sans-serif; letter-spacing: 3px; }
+      .mix-login-card { position: relative; z-index: 2; width: min(440px,100%); padding: 38px 36px 30px; border: 1px solid rgba(190,35,50,.48); border-radius: 15px; background: linear-gradient(145deg,rgba(12,14,19,.96),rgba(5,6,9,.96)); box-shadow: 0 28px 100px rgba(0,0,0,.72), inset 0 0 40px rgba(180,30,45,.045); backdrop-filter: blur(16px); text-align: center; }
+      .mix-logo { color: #f2eee6; font: 800 58px/1 'Rajdhani',sans-serif; letter-spacing: 12px; text-shadow: 0 0 30px rgba(190,35,50,.20); }
+      .mix-logo span { color: #b51f32; }
+      .mix-kicker { display: block; margin-top: 15px; color: #d94753; font: 600 10px 'Rajdhani',sans-serif; letter-spacing: 3px; }
       .mix-login-card h1 { margin: 25px 0 8px; font-size: 25px; }
       .mix-login-card h2 { margin: 22px 0 0; font-size: 18px; }
       .mix-login-card p { margin: 0 0 27px; color: #9297a1; font-size: 13px; }
       .mix-login-card form { display: grid; gap: 11px; text-align: right; }
-      .mix-login-card label { margin-top: 5px; color: #d3c49e; font-size: 12px; }
-      .mix-login-card input { width: 100%; min-height: 47px; padding: 10px 13px; border: 1px solid rgba(190,160,95,.22); border-radius: 8px; outline: none; background: rgba(4,6,10,.88); color: #f3f0e8; direction: ltr; text-align: left; }
-      .mix-login-card input:focus { border-color: #b69a5c; box-shadow: 0 0 0 3px rgba(182,154,92,.09); }
-      .mix-login-card form button { min-height: 48px; margin-top: 12px; border: 1px solid rgba(222,190,120,.45); border-radius: 8px; background: linear-gradient(110deg,#80683f,#c0a36a); color: #100f0c; font-weight: 800; transition: .2s ease; }
+      .mix-login-card label { margin-top: 5px; color: #f0a0a5; font-size: 12px; }
+      .mix-login-card input { width: 100%; min-height: 47px; padding: 10px 13px; border: 1px solid rgba(190,35,50,.30); border-radius: 8px; outline: none; background: rgba(4,6,10,.88); color: #f3f0e8; direction: ltr; text-align: left; }
+      .mix-login-card input:focus { border-color: #b51f32; box-shadow: 0 0 0 3px rgba(190,35,50,.14); }
+      .mix-login-card form button { min-height: 48px; margin-top: 12px; border: 1px solid rgba(235,55,70,.58); border-radius: 8px; background: linear-gradient(110deg,#74101d,#c52a3c); color: #100f0c; font-weight: 800; transition: .2s ease; }
       .mix-login-card form button:hover { filter: brightness(1.12); transform: translateY(-2px); }
       .mix-login-card form button:disabled { opacity: .65; cursor: wait; }
       .mix-error { margin-top: 16px; padding: 11px; border: 1px solid rgba(190,65,75,.3); border-radius: 8px; background: rgba(130,25,35,.13); color: #ef9ca2; font-size: 12px; overflow-wrap: anywhere; }
       .mix-footer-text { display: block; margin-top: 25px; color: #666b74; font: 600 9px 'Rajdhani',sans-serif; letter-spacing: 3px; }
-      .mix-volume-control { position: fixed; z-index: 100; left: 22px; bottom: 20px; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border: 1px solid rgba(190,160,95,.25); border-radius: 30px; background: rgba(5,7,11,.78); color: #d6bd83; backdrop-filter: blur(10px); }
+      .mix-volume-control { position: fixed; z-index: 100; left: 22px; bottom: 20px; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border: 1px solid rgba(190,35,50,.32); border-radius: 30px; background: rgba(5,7,11,.78); color: #ff6b75; backdrop-filter: blur(10px); }
       .mix-volume-control button { border: 0; background: transparent; color: inherit; font-size: 17px; }
-      .mix-volume-control input { width: 85px; accent-color: #b69a5c; }
+      .mix-volume-control input { width: 85px; accent-color: #e02b40; }
       .mix-volume-control span { min-width: 30px; font: 600 10px 'Rajdhani',sans-serif; }
       .mix-access-intro { position: fixed; inset: 0; z-index: 999999; display: grid; place-items: center; background: #030406; color: #eee; }
       @keyframes mixPhotoIn { from { opacity: .35; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
