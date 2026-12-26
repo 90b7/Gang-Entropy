@@ -64,10 +64,6 @@ function MixDashboard() {
   const [followerName, setFollowerName] = useState('');
   const [editingType, setEditingType] = useState('member');
   const [attendanceDate, setAttendanceDate] = useState(todayDate);
-  const [volume, setVolume] = useState(65);
-  const [muted, setMuted] = useState(false);
-  const audioRef = React.useRef(null);
-  const [showLoginIntro, setShowLoginIntro] = useState(false);
 
   const admin = role === 'admin';
 
@@ -484,27 +480,20 @@ function MixDashboard() {
 
   if (loading) {
     return (
-      <>
-        <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} />
-        <main className="mix-login">
-          <LoginSlideshow />
-          <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+      <main className="mix-login">
+        <LoginSlideshow />
         <div className="mix-login-card">
           <div className="mix-logo">M<span>I</span>X</div>
           <h2>جاري الاتصال بنظام MIX...</h2>
         </div>
-        </main>
-      </>
+      </main>
     );
   }
 
   if (!session || !role) {
     return (
-      <>
-        <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} />
-        <main className="mix-login">
-          <LoginSlideshow />
-          <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
+      <main className="mix-login">
+        <LoginSlideshow />
         <div className="mix-login-card">
           <div className="mix-logo">M<span>I</span>X</div>
           <small className="mix-kicker">GANG MANAGEMENT SYSTEM</small>
@@ -538,8 +527,7 @@ function MixDashboard() {
           {error && <div className="mix-error">{error}</div>}
           <small className="mix-footer-text">AUTHORIZED ACCESS ONLY</small>
         </div>
-        </main>
-      </>
+      </main>
     );
   }
 
@@ -555,10 +543,6 @@ function MixDashboard() {
   const completed = tasks.filter(t => t.status === 'مكتملة').length;
 
   return (
-    <>
-    <AudioLayer audioRef={audioRef} session={session} volume={volume} muted={muted} />
-    <VolumeControl volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted} />
-    {showLoginIntro && <LoginSuccessIntro onFinish={() => setShowLoginIntro(false)} />}
     <div className="mix-app" dir="rtl">
       <aside className={`mix-sidebar ${menu ? 'open' : ''}`}>
         <div className="mix-brand">
@@ -1028,118 +1012,6 @@ function MixDashboard() {
           </form>
         </div>
       )}
-    </div>
-    </>
-  );
-}
-
-
-function AudioLayer({ audioRef, session, volume, muted }) {
-  React.useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = muted ? 0 : Math.max(0, Math.min(100, volume)) / 100;
-    audio.muted = muted;
-    const attempt = audio.play();
-    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
-  }, [session, volume, muted, audioRef]);
-
-  return (
-    <video
-      ref={audioRef}
-      className="mix-audio-hidden"
-      src={session ? '/audio/access.mp4' : '/audio/intro.mp4'}
-      loop
-      playsInline
-      preload="auto"
-      aria-hidden="true"
-    />
-  );
-}
-
-function VolumeControl({ volume, setVolume, muted, setMuted }) {
-  return (
-    <div className="mix-volume-control" dir="ltr">
-      <button type="button" onClick={() => setMuted(v => !v)} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>
-        {muted || Number(volume) === 0 ? '🔇' : '🔊'}
-      </button>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        value={volume}
-        onChange={e => setVolume(Number(e.target.value))}
-        aria-label="مستوى الصوت"
-      />
-      <span>{muted ? '0' : volume}%</span>
-    </div>
-  );
-}
-
-function LoginSlideshow() {
-  const total = 30;
-  const [current, setCurrent] = React.useState(1);
-  const [failed, setFailed] = React.useState([]);
-
-  React.useEffect(() => {
-    let active = true;
-    let timer;
-
-    const findAndShowNext = (from) => {
-      let checked = 0;
-      const tryImage = (candidate) => {
-        if (!active || checked >= total) return;
-        const number = ((candidate - 1) % total) + 1;
-        checked += 1;
-        if (failed.includes(number) || number === current) {
-          tryImage(number + 1);
-          return;
-        }
-        const image = new Image();
-        image.onload = () => {
-          if (!active) return;
-          setCurrent(number);
-        };
-        image.onerror = () => {
-          if (!active) return;
-          setFailed(old => old.includes(number) ? old : [...old, number]);
-          tryImage(number + 1);
-        };
-        image.src = `/members/${number}.jpg`;
-      };
-      tryImage(from);
-    };
-
-    timer = window.setInterval(() => findAndShowNext(current + 1), 4300);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [current, failed]);
-
-  return (
-    <div className="mix-login-slideshow" aria-hidden="true">
-      <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />
-      <div className="mix-login-shade" />
-    </div>
-  );
-}
-
-function LoginSuccessIntro({ onFinish }) {
-  React.useEffect(() => {
-    const timer = window.setTimeout(onFinish, 3900);
-    return () => window.clearTimeout(timer);
-  }, [onFinish]);
-  return (
-    <div className="mix-access-intro">
-      <div className="mix-access-grid" />
-      <div className="mix-access-card">
-        <small>SECURE AUTHENTICATION</small>
-        <div className="mix-access-logo">MI<span>X</span></div>
-        <strong>ACCESS GRANTED</strong>
-        <p>WELCOME TO MIX OPERATIONS</p>
-        <div className="mix-access-line" />
-      </div>
     </div>
   );
 }
@@ -1645,6 +1517,48 @@ const saveButtonStyle = {
 };
 
 // المقدمة السينمائية السرية - تعمل مرة عند فتح الموقع
+
+
+// خلفية متحركة لتسجيل الدخول؛ بطاقة الدخول الأصلية تبقى كما هي.
+function LoginSlideshow() {
+  const totalImages = 30;
+  const [current, setCurrent] = React.useState(1);
+  const currentRef = React.useRef(1);
+
+  React.useEffect(() => {
+    let stopped = false;
+    let timer;
+
+    const advance = async () => {
+      for (let step = 1; step <= totalImages; step++) {
+        const candidate = ((currentRef.current - 1 + step) % totalImages) + 1;
+        const image = new Image();
+        const loaded = await new Promise(resolve => {
+          image.onload = () => resolve(true);
+          image.onerror = () => resolve(false);
+          image.src = `/members/${candidate}.jpg`;
+        });
+        if (stopped) return;
+        if (loaded) {
+          currentRef.current = candidate;
+          setCurrent(candidate);
+          return;
+        }
+      }
+    };
+
+    timer = window.setInterval(advance, 4300);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, []);
+
+  return (
+    <div className="mix-login-slideshow" aria-hidden="true">
+      <img key={current} className="mix-login-photo" src={`/members/${current}.jpg`} alt="" />
+      <div className="mix-login-shade" />
+    </div>
+  );
+}
+
 function ClassifiedIntro({ onFinish }) {
   const [stage, setStage] = React.useState(0);
 
