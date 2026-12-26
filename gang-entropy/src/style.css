@@ -1,25 +1,26 @@
 
 /* =========================================
-   MIX - CINEMATIC LOGIN SCREEN
-   Full screen background + glass access card
+   MIX - CINEMATIC LOGIN
+   تصميم تسجيل دخول MIX
 ========================================= */
 
-.mix-auth-screen {
+.mix-login {
   position: relative !important;
   isolation: isolate !important;
-  min-height: 100vh !important;
   width: 100% !important;
-  overflow: hidden !important;
+  min-height: 100vh !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 76px 20px 64px !important;
+  padding: 70px 20px !important;
+  overflow: hidden !important;
   background: #050609 !important;
-  color: #f5f5f5 !important;
+  color: #fff !important;
+  direction: rtl !important;
 }
 
-/* Background slideshow */
-.mix-auth-screen .mix-login-slideshow {
+/* خلفية الصور */
+.mix-login-slideshow {
   position: absolute !important;
   inset: 0 !important;
   z-index: 0 !important;
@@ -28,243 +29,142 @@
   pointer-events: none !important;
 }
 
-.mix-auth-screen .mix-login-photo {
+.mix-login-photo {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
-  object-position: center !important;
   opacity: .78 !important;
-  filter: brightness(.72) saturate(.8) contrast(1.12) !important;
-  animation: mixCubePhotoMove 5.1s ease both !important;
+  filter: brightness(.65) saturate(.8) contrast(1.1) !important;
+  animation: mixPhotoMove 5s ease both !important;
 }
 
-/* Dark overlay */
-.mix-auth-screen .mix-login-shade {
+.mix-login-shade {
   position: absolute !important;
   inset: 0 !important;
   z-index: 1 !important;
   pointer-events: none !important;
   background:
-    linear-gradient(
-      90deg,
-      rgba(3,4,7,.72),
-      rgba(3,4,7,.2) 50%,
-      rgba(3,4,7,.72)
-    ),
-    linear-gradient(
-      0deg,
-      rgba(3,4,7,.82),
-      rgba(3,4,7,.25) 55%,
-      rgba(3,4,7,.7)
-    ) !important;
+    linear-gradient(90deg, rgba(0,0,0,.72), rgba(0,0,0,.18), rgba(0,0,0,.72)),
+    linear-gradient(0deg, rgba(0,0,0,.85), rgba(0,0,0,.2), rgba(0,0,0,.7)) !important;
 }
 
-/* Vignette */
-.mix-auth-vignette {
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 2 !important;
-  pointer-events: none !important;
-  background:
-    radial-gradient(
-      ellipse at center,
-      transparent 10%,
-      rgba(0,0,0,.3) 65%,
-      rgba(0,0,0,.8) 115%
-    ),
-    linear-gradient(
-      135deg,
-      rgba(110,12,23,.12),
-      transparent 42%,
-      rgba(110,12,23,.1)
-    ) !important;
-}
-
-/* Login card */
-.mix-auth-card {
+/* بطاقة الدخول */
+.mix-login-card {
   position: relative !important;
   z-index: 3 !important;
   width: min(440px, calc(100vw - 34px)) !important;
-  max-width: 440px !important;
-  min-height: 0 !important;
-  margin: 0 auto !important;
-  padding: 34px 38px 25px !important;
+  margin: auto !important;
+  padding: 38px 36px 27px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
   text-align: center !important;
   overflow: hidden !important;
-  border: 1px solid rgba(225,225,230,.27) !important;
+  border: 1px solid rgba(255,255,255,.24) !important;
   border-radius: 5px !important;
-  background: linear-gradient(
-    145deg,
-    rgba(25,27,32,.94),
-    rgba(8,9,12,.96) 58%,
-    rgba(18,13,16,.96)
-  ) !important;
+  background: linear-gradient(145deg, rgba(25,27,32,.96), rgba(7,8,11,.97) 60%, rgba(23,12,16,.97)) !important;
   box-shadow:
-    0 35px 110px rgba(0,0,0,.82),
-    0 0 55px rgba(146,19,34,.14),
+    0 35px 100px rgba(0,0,0,.85),
+    0 0 55px rgba(160,20,40,.16),
     inset 0 1px 0 rgba(255,255,255,.12) !important;
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
-  animation: mixCubeCardIn .8s cubic-bezier(.18,.8,.22,1) both !important;
+  animation: mixCardIn .8s cubic-bezier(.18,.8,.22,1) both !important;
 }
 
-.mix-auth-card:before {
+.mix-login-card::before {
   content: "";
   position: absolute;
   inset: 7px;
-  border: 1px solid rgba(255,255,255,.065);
+  border: 1px solid rgba(255,255,255,.06);
   pointer-events: none;
 }
 
-.mix-auth-card:after {
+.mix-login-card::after {
   content: "";
   position: absolute;
   top: 0;
   left: 12%;
   right: 12%;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #b72a3b,
-    rgba(255,255,255,.7),
-    #b72a3b,
-    transparent
-  );
-  opacity: .9;
+  background: linear-gradient(90deg, transparent, #b32637, #fff, #b32637, transparent);
 }
 
-.mix-auth-card .mix-auth-card-edge {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  width: 23px;
-  height: 23px;
-  border-top: 1px solid #b32a3a;
-  border-right: 1px solid #b32a3a;
-  opacity: .8;
+/* شعار MIX */
+.mix-logo {
+  position: relative !important;
+  z-index: 1 !important;
+  margin-bottom: 13px !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 53px !important;
+  line-height: 1 !important;
+  font-weight: 950 !important;
+  letter-spacing: .22em !important;
+  color: #f5f5f5 !important;
+  text-shadow: 0 3px 25px rgba(255,255,255,.13) !important;
 }
 
-/* MIX brand */
-.mix-auth-brand {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0 0 15px;
-  position: relative;
-  z-index: 1;
+.mix-logo span {
+  color: #b32637 !important;
 }
 
-.mix-auth-mark {
-  font-family: Arial, sans-serif;
-  font-size: 46px;
-  line-height: 1;
-  font-weight: 950;
-  letter-spacing: .22em;
-  color: #f0f0f0;
-  text-shadow: 0 3px 22px rgba(255,255,255,.13);
-}
-
-.mix-auth-mark span {
-  color: #b32637;
-}
-
-.mix-auth-brand i {
-  display: block;
-  width: 74px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #b32637, transparent);
-}
-
-.mix-auth-kicker {
+.mix-kicker {
+  position: relative !important;
+  z-index: 1 !important;
   display: block !important;
+  margin: 0 0 15px !important;
   color: #a4a5aa !important;
   font: 600 9px/1.6 Arial, sans-serif !important;
   letter-spacing: .32em !important;
-  margin: 0 0 13px !important;
 }
 
-.mix-auth-card h1,
-.mix-auth-card h2 {
+.mix-login-card h1 {
+  position: relative !important;
+  z-index: 1 !important;
+  margin: 0 0 5px !important;
+  color: #f5f3f1 !important;
   font-size: 25px !important;
   font-weight: 700 !important;
   line-height: 1.5 !important;
-  color: #f5f3f1 !important;
-  margin: 0 0 4px !important;
-  letter-spacing: 0 !important;
 }
 
-.mix-auth-welcome {
+.mix-login-card p {
+  position: relative !important;
+  z-index: 1 !important;
+  margin: 0 0 25px !important;
+  color: #aaa !important;
   font-size: 13px !important;
-  color: #a8a8ad !important;
-  margin: 0 0 20px !important;
 }
 
-.mix-auth-welcome b {
-  color: #c43a49 !important;
-  letter-spacing: .08em;
-}
-
-/* Divider */
-.mix-auth-divider {
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255,255,255,.2),
-    transparent
-  );
-  margin: 0 0 22px;
-  position: relative;
-}
-
-.mix-auth-divider span {
-  position: absolute;
-  left: 50%;
-  top: -1px;
-  transform: translateX(-50%);
-  width: 48px;
-  height: 2px;
-  background: #a92535;
-}
-
-/* Login form */
-.mix-auth-card form {
+/* نموذج تسجيل الدخول */
+.mix-login-card form {
+  position: relative !important;
+  z-index: 2 !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 0 !important;
+  width: 100% !important;
   text-align: right !important;
-  position: relative !important;
-  z-index: 2 !important;
 }
 
-.mix-auth-card form label {
+.mix-login-card form label {
+  margin: 0 0 8px !important;
+  color: #d5d5d8 !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  color: #d5d5d8 !important;
-  margin: 0 0 7px !important;
 }
 
-.mix-auth-input-wrap {
-  position: relative !important;
-  margin: 0 0 17px !important;
-}
-
-.mix-auth-input-wrap input {
+.mix-login-card form input {
   width: 100% !important;
-  height: 47px !important;
-  padding: 0 42px 0 14px !important;
-  border: 1px solid rgba(255,255,255,.14) !important;
+  height: 49px !important;
+  margin: 0 0 19px !important;
+  padding: 0 15px !important;
+  border: 1px solid rgba(255,255,255,.15) !important;
   border-radius: 3px !important;
   outline: none !important;
-  background: rgba(0,0,0,.32) !important;
+  background: rgba(0,0,0,.4) !important;
   color: #fff !important;
   font-size: 13px !important;
   text-align: right !important;
@@ -272,171 +172,92 @@
   transition: border-color .2s, box-shadow .2s !important;
 }
 
-.mix-auth-input-wrap input:focus {
-  border-color: rgba(183,42,59,.8) !important;
-  box-shadow: 0 0 0 3px rgba(183,42,59,.12) !important;
+.mix-login-card form input:focus {
+  border-color: #b32637 !important;
+  box-shadow: 0 0 0 3px rgba(179,38,55,.14) !important;
 }
 
-.mix-auth-input-wrap input::placeholder {
+.mix-login-card form input::placeholder {
   color: #73757b !important;
 }
 
-.mix-auth-input-icon {
-  position: absolute !important;
-  right: 14px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  color: #b42b3b !important;
-  font-size: 16px !important;
-  z-index: 2 !important;
-}
-
-/* Login button */
-.mix-auth-submit {
-  height: 49px !important;
+/* زر الدخول */
+.mix-login-card form button {
   width: 100% !important;
+  min-height: 50px !important;
   margin-top: 3px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 14px !important;
   border: 1px solid rgba(224,88,102,.5) !important;
   border-radius: 3px !important;
-  background: linear-gradient(
-    110deg,
-    #751722,
-    #a82333 52%,
-    #741621
-  ) !important;
+  background: linear-gradient(110deg, #751722, #a82333 52%, #741621) !important;
   color: #fff !important;
   font-size: 14px !important;
   font-weight: 700 !important;
-  letter-spacing: .02em !important;
-  box-shadow:
-    0 8px 25px rgba(111,15,28,.3),
-    inset 0 1px 0 rgba(255,255,255,.15) !important;
   cursor: pointer !important;
+  box-shadow: 0 8px 25px rgba(111,15,28,.3), inset 0 1px 0 rgba(255,255,255,.15) !important;
   transition: filter .2s, transform .2s !important;
 }
 
-.mix-auth-submit:hover {
+.mix-login-card form button:hover {
   filter: brightness(1.18) !important;
   transform: translateY(-1px) !important;
 }
 
-.mix-auth-submit:disabled {
+.mix-login-card form button:disabled {
   opacity: .65 !important;
   cursor: wait !important;
 }
 
-.mix-auth-submit b {
-  font-size: 18px;
-  font-weight: 400;
-}
-
-.mix-auth-error {
+/* رسائل الخطأ والتذييل */
+.mix-error {
+  position: relative !important;
+  z-index: 2 !important;
   margin-top: 14px !important;
+  padding: 10px !important;
+  border: 1px solid rgba(200,45,60,.3) !important;
+  border-radius: 3px !important;
+  background: rgba(150,20,35,.12) !important;
+  color: #ff9ba5 !important;
   font-size: 12px !important;
 }
 
-/* Card footer */
-.mix-auth-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: center;
-  margin-top: 23px;
-  padding-top: 13px;
-  border-top: 1px solid rgba(255,255,255,.09);
-  font: 600 8px Arial, sans-serif;
-  letter-spacing: .14em;
-  color: #777b82;
-  direction: ltr;
+.mix-footer-text {
+  position: relative !important;
+  z-index: 1 !important;
+  display: block !important;
+  margin-top: 24px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid rgba(255,255,255,.09) !important;
+  color: #777b82 !important;
+  font: 600 8px Arial, sans-serif !important;
+  letter-spacing: .2em !important;
+  direction: ltr !important;
 }
 
-.mix-auth-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #9a9ca1;
+/* التحكم بالصوت */
+.mix-volume-control {
+  position: absolute !important;
+  z-index: 5 !important;
 }
 
-.mix-auth-status i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #65a987;
-  box-shadow: 0 0 8px #65a987;
-}
-
-/* Screen top and bottom labels */
-.mix-auth-topline,
-.mix-auth-bottomline {
-  position: absolute;
-  left: 30px;
-  right: 30px;
-  z-index: 4;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: rgba(235,235,238,.48);
-  font: 600 9px Arial, sans-serif;
-  letter-spacing: .28em;
-  direction: ltr;
-  pointer-events: none;
-}
-
-.mix-auth-topline {
-  top: 25px;
-}
-
-.mix-auth-bottomline {
-  bottom: 22px;
-  color: rgba(235,235,238,.32);
-}
-
-/* Loading */
-.mix-auth-loading {
-  align-items: center;
-  min-height: 250px;
-  justify-content: center;
-}
-
-.mix-auth-loader {
-  width: 130px;
-  height: 2px;
-  margin-top: 20px;
-  background: rgba(255,255,255,.12);
-  overflow: hidden;
-}
-
-.mix-auth-loader span {
-  display: block;
-  width: 45%;
-  height: 100%;
-  background: #b32637;
-  animation: mixAuthLoad 1.3s ease-in-out infinite alternate;
-}
-
-/* Animations */
-@keyframes mixCubePhotoMove {
+/* الحركات */
+@keyframes mixPhotoMove {
   from {
     opacity: 0;
-    transform: scale(1.08) translateX(3%);
-  }
-  20% {
-    opacity: .78;
+    transform: scale(1.08);
   }
   to {
     opacity: .78;
-    transform: scale(1.01) translateX(-1%);
+    transform: scale(1.01);
   }
 }
 
-@keyframes mixCubeCardIn {
+@keyframes mixCardIn {
   from {
     opacity: 0;
-    transform: perspective(1100px) rotateX(12deg) translateY(30px) scale(.94);
+    transform: perspective(1100px) rotateX(10deg) translateY(25px) scale(.95);
     filter: blur(5px);
   }
   to {
@@ -446,38 +267,21 @@
   }
 }
 
-@keyframes mixAuthLoad {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(125%);
-  }
-}
-
-/* Mobile */
+/* الجوال */
 @media (max-width: 520px) {
-  .mix-auth-screen {
-    padding: 64px 14px 55px !important;
+  .mix-login {
+    padding: 35px 14px !important;
   }
 
-  .mix-auth-card {
-    padding: 29px 24px 22px !important;
+  .mix-login-card {
+    padding: 30px 23px 23px !important;
   }
 
-  .mix-auth-mark {
-    font-size: 40px;
+  .mix-logo {
+    font-size: 45px !important;
   }
 
-  .mix-auth-card h1 {
+  .mix-login-card h1 {
     font-size: 22px !important;
-  }
-
-  .mix-auth-topline,
-  .mix-auth-bottomline {
-    left: 15px;
-    right: 15px;
-    font-size: 7px;
-    letter-spacing: .16em;
   }
 }
