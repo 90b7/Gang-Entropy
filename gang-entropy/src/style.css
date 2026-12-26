@@ -1,287 +1,570 @@
 
-/* =========================================
-   MIX - CINEMATIC LOGIN
-   تصميم تسجيل دخول MIX
-========================================= */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap');
 
-.mix-login {
-  position: relative !important;
-  isolation: isolate !important;
-  width: 100% !important;
-  min-height: 100vh !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 70px 20px !important;
-  overflow: hidden !important;
-  background: #050609 !important;
-  color: #fff !important;
-  direction: rtl !important;
+:root {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  color: #f0eee8;
+  background: #090b10;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
 
-/* خلفية الصور */
-.mix-login-slideshow {
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 0 !important;
-  overflow: hidden !important;
-  background: #050609 !important;
-  pointer-events: none !important;
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0;
+  min-height: 100%;
+  width: 100%;
 }
 
-.mix-login-photo {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  opacity: .78 !important;
-  filter: brightness(.65) saturate(.8) contrast(1.1) !important;
-  animation: mixPhotoMove 5s ease both !important;
-}
-
-.mix-login-shade {
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 1 !important;
-  pointer-events: none !important;
+body {
   background:
-    linear-gradient(90deg, rgba(0,0,0,.72), rgba(0,0,0,.18), rgba(0,0,0,.72)),
-    linear-gradient(0deg, rgba(0,0,0,.85), rgba(0,0,0,.2), rgba(0,0,0,.7)) !important;
+    radial-gradient(ellipse at 75% 0%, rgba(139, 24, 37, .13), transparent 38%),
+    #090b10;
+  color: #f0eee8;
 }
 
-/* بطاقة الدخول */
-.mix-login-card {
-  position: relative !important;
-  z-index: 3 !important;
-  width: min(440px, calc(100vw - 34px)) !important;
-  margin: auto !important;
-  padding: 38px 36px 27px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  text-align: center !important;
-  overflow: hidden !important;
-  border: 1px solid rgba(255,255,255,.24) !important;
-  border-radius: 5px !important;
-  background: linear-gradient(145deg, rgba(25,27,32,.96), rgba(7,8,11,.97) 60%, rgba(23,12,16,.97)) !important;
-  box-shadow:
-    0 35px 100px rgba(0,0,0,.85),
-    0 0 55px rgba(160,20,40,.16),
-    inset 0 1px 0 rgba(255,255,255,.12) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
-  animation: mixCardIn .8s cubic-bezier(.18,.8,.22,1) both !important;
+button, input, select {
+  font: inherit;
 }
 
-.mix-login-card::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border: 1px solid rgba(255,255,255,.06);
-  pointer-events: none;
+button { cursor: pointer; }
+
+.mix-app {
+  min-height: 100vh;
+  display: flex;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(177, 145, 78, .045), transparent 35%),
+    #090b10;
+  color: #f0eee8;
+  direction: rtl;
 }
 
-.mix-login-card::after {
-  content: "";
-  position: absolute;
+.mix-sidebar {
+  width: 265px;
+  min-width: 265px;
+  min-height: 100vh;
+  height: 100vh;
+  position: sticky;
   top: 0;
-  left: 12%;
-  right: 12%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #b32637, #fff, #b32637, transparent);
+  display: flex;
+  flex-direction: column;
+  padding: 28px 17px 18px;
+  background: linear-gradient(180deg, #11151d, #0b0e14 75%);
+  border-left: 1px solid rgba(190, 160, 95, .2);
+  box-shadow: -12px 0 40px rgba(0,0,0,.18);
+  z-index: 50;
 }
 
-/* شعار MIX */
-.mix-logo {
-  position: relative !important;
-  z-index: 1 !important;
-  margin-bottom: 13px !important;
-  font-family: Arial, sans-serif !important;
-  font-size: 53px !important;
-  line-height: 1 !important;
-  font-weight: 950 !important;
-  letter-spacing: .22em !important;
-  color: #f5f5f5 !important;
-  text-shadow: 0 3px 25px rgba(255,255,255,.13) !important;
+.mix-brand {
+  padding: 8px 13px 30px;
+  border-bottom: 1px solid rgba(190,160,95,.16);
+  text-align: center;
 }
 
-.mix-logo span {
-  color: #b32637 !important;
+.mix-brand b {
+  display: block;
+  font: 800 48px/1 'Rajdhani', sans-serif;
+  letter-spacing: 9px;
+  color: #f3eee2;
+  text-shadow: 0 0 25px rgba(190,160,95,.12);
 }
 
-.mix-kicker {
-  position: relative !important;
-  z-index: 1 !important;
-  display: block !important;
-  margin: 0 0 15px !important;
-  color: #a4a5aa !important;
-  font: 600 9px/1.6 Arial, sans-serif !important;
-  letter-spacing: .32em !important;
+.mix-brand b span { color: #b69a5c; }
+
+.mix-brand small {
+  display: block;
+  margin-top: 10px;
+  color: #777d88;
+  font: 600 9px 'Rajdhani', sans-serif;
+  letter-spacing: 3px;
 }
 
-.mix-login-card h1 {
-  position: relative !important;
-  z-index: 1 !important;
-  margin: 0 0 5px !important;
-  color: #f5f3f1 !important;
-  font-size: 25px !important;
-  font-weight: 700 !important;
-  line-height: 1.5 !important;
+.mix-nav-title {
+  margin: 27px 12px 13px;
+  color: #777e89;
+  font-size: 11px;
+  font-weight: 700;
 }
 
-.mix-login-card p {
-  position: relative !important;
-  z-index: 1 !important;
-  margin: 0 0 25px !important;
-  color: #aaa !important;
-  font-size: 13px !important;
+.mix-sidebar > button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 15px;
+  margin: 4px 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #aeb2ba;
+  text-align: right;
+  font-size: 13px;
+  transition: .2s ease;
 }
 
-/* نموذج تسجيل الدخول */
-.mix-login-card form {
-  position: relative !important;
-  z-index: 2 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 0 !important;
-  width: 100% !important;
-  text-align: right !important;
+.mix-sidebar > button:hover {
+  background: rgba(190,160,95,.08);
+  color: #e8d6a8;
+  border-color: rgba(190,160,95,.14);
+  transform: translateX(-3px);
 }
 
-.mix-login-card form label {
-  margin: 0 0 8px !important;
-  color: #d5d5d8 !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
+.mix-sidebar > button.active {
+  background: linear-gradient(100deg, rgba(182,154,92,.19), rgba(182,154,92,.055));
+  border-color: rgba(190,160,95,.32);
+  color: #e5ca8c;
+  box-shadow: inset -3px 0 #b69a5c;
 }
 
-.mix-login-card form input {
-  width: 100% !important;
-  height: 49px !important;
-  margin: 0 0 19px !important;
-  padding: 0 15px !important;
-  border: 1px solid rgba(255,255,255,.15) !important;
-  border-radius: 3px !important;
-  outline: none !important;
-  background: rgba(0,0,0,.4) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  text-align: right !important;
-  box-shadow: inset 0 1px 5px rgba(0,0,0,.25) !important;
-  transition: border-color .2s, box-shadow .2s !important;
+.mix-sidebar > button.active svg { color: #d6bd83; }
+
+.mix-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid rgba(190,160,95,.15);
 }
 
-.mix-login-card form input:focus {
-  border-color: #b32637 !important;
-  box-shadow: 0 0 0 3px rgba(179,38,55,.14) !important;
+.mix-sidebar-bottom span {
+  display: block;
+  padding: 10px 12px;
+  color: #6dbb8b;
+  font-size: 11px;
 }
 
-.mix-login-card form input::placeholder {
-  color: #73757b !important;
+.mix-sidebar-bottom button {
+  width: 100%;
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid rgba(180,55,65,.2);
+  border-radius: 8px;
+  background: rgba(150,30,40,.09);
+  color: #d78c91;
+  font-size: 12px;
 }
 
-/* زر الدخول */
-.mix-login-card form button {
-  width: 100% !important;
-  min-height: 50px !important;
-  margin-top: 3px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border: 1px solid rgba(224,88,102,.5) !important;
-  border-radius: 3px !important;
-  background: linear-gradient(110deg, #751722, #a82333 52%, #741621) !important;
-  color: #fff !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  cursor: pointer !important;
-  box-shadow: 0 8px 25px rgba(111,15,28,.3), inset 0 1px 0 rgba(255,255,255,.15) !important;
-  transition: filter .2s, transform .2s !important;
+.mix-sidebar-bottom button:hover {
+  background: rgba(150,30,40,.2);
 }
 
-.mix-login-card form button:hover {
-  filter: brightness(1.18) !important;
-  transform: translateY(-1px) !important;
+.mix-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0 35px 25px;
 }
 
-.mix-login-card form button:disabled {
-  opacity: .65 !important;
-  cursor: wait !important;
+.mix-header {
+  min-height: 105px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid rgba(190,160,95,.16);
 }
 
-/* رسائل الخطأ والتذييل */
-.mix-error {
-  position: relative !important;
-  z-index: 2 !important;
-  margin-top: 14px !important;
-  padding: 10px !important;
-  border: 1px solid rgba(200,45,60,.3) !important;
-  border-radius: 3px !important;
-  background: rgba(150,20,35,.12) !important;
-  color: #ff9ba5 !important;
-  font-size: 12px !important;
+.mix-header small {
+  color: #9b8a65;
+  font: 600 10px 'Rajdhani', sans-serif;
+  letter-spacing: 2px;
 }
 
-.mix-footer-text {
-  position: relative !important;
-  z-index: 1 !important;
-  display: block !important;
-  margin-top: 24px !important;
-  padding-top: 14px !important;
-  border-top: 1px solid rgba(255,255,255,.09) !important;
-  color: #777b82 !important;
-  font: 600 8px Arial, sans-serif !important;
-  letter-spacing: .2em !important;
-  direction: ltr !important;
+.mix-header h2 {
+  margin: 5px 0 0;
+  color: #f2eee6;
+  font-size: 22px;
+  font-weight: 700;
 }
 
-/* التحكم بالصوت */
-.mix-volume-control {
-  position: absolute !important;
-  z-index: 5 !important;
+.mix-role {
+  margin-right: auto;
+  padding: 8px 15px;
+  border: 1px solid rgba(190,160,95,.27);
+  border-radius: 30px;
+  background: rgba(190,160,95,.07);
+  color: #d6bd83;
+  font-size: 11px;
 }
 
-/* الحركات */
-@keyframes mixPhotoMove {
-  from {
-    opacity: 0;
-    transform: scale(1.08);
+.mix-menu { display: none; }
+
+.mix-content {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 30px 0;
+}
+
+.mix-hero {
+  min-height: 205px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 35px 40px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(190,160,95,.23);
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 85% 50%, rgba(153,27,43,.22), transparent 35%),
+    linear-gradient(115deg, #171923, #10131b 60%, #1c1218);
+  box-shadow: 0 18px 50px rgba(0,0,0,.2);
+}
+
+.mix-hero small {
+  color: #b69a5c;
+  font: 600 10px 'Rajdhani', sans-serif;
+  letter-spacing: 3px;
+}
+
+.mix-hero h1 {
+  margin: 12px 0 8px;
+  font-size: clamp(28px, 4vw, 43px);
+  font-weight: 800;
+}
+
+.mix-hero h1 span { color: #c4a86a; }
+
+.mix-hero p {
+  margin: 0;
+  color: #9297a1;
+  font-size: 13px;
+}
+
+.mix-hero > strong {
+  color: rgba(190,160,95,.12);
+  font: 900 180px/.8 'Rajdhani', sans-serif;
+  text-shadow: 0 0 50px rgba(190,160,95,.1);
+}
+
+.mix-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+
+.mix-stat {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+  padding: 20px 22px;
+  border: 1px solid rgba(190,160,95,.18);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #171b24, #10131a);
+  box-shadow: 0 10px 28px rgba(0,0,0,.13);
+  transition: .2s ease;
+}
+
+.mix-stat:hover {
+  border-color: rgba(190,160,95,.4);
+  transform: translateY(-3px);
+}
+
+.mix-stat small {
+  color: #9298a2;
+  font-size: 12px;
+}
+
+.mix-stat strong {
+  color: #e3c987;
+  font: 700 27px 'Rajdhani', sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.mix-panel {
+  margin: 22px 0;
+  padding: 23px;
+  border: 1px solid rgba(190,160,95,.19);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(23,27,36,.97), rgba(14,17,24,.98));
+  box-shadow: 0 15px 40px rgba(0,0,0,.16);
+}
+
+.mix-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 22px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid rgba(190,160,95,.15);
+}
+
+.mix-panel-header h3 {
+  margin: 0;
+  color: #e8d5a8;
+  font-size: 17px;
+}
+
+.mix-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.mix-add-form input,
+.mix-table-wrap select {
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid #343a46;
+  border-radius: 7px;
+  outline: none;
+  background: #10141c;
+  color: #f0eee8;
+}
+
+.mix-add-form input:focus,
+.mix-table-wrap select:focus {
+  border-color: #b69a5c;
+}
+
+.mix-add-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: 1px solid rgba(190,160,95,.4);
+  border-radius: 7px;
+  background: linear-gradient(110deg, #927744, #c1a66b);
+  color: #15130e;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.mix-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(190,160,95,.12);
+  border-radius: 9px;
+}
+
+.mix-table-wrap table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.mix-table-wrap th {
+  padding: 15px 14px;
+  background: rgba(190,160,95,.09);
+  color: #d7c18f;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mix-table-wrap td {
+  padding: 14px;
+  border-top: 1px solid rgba(255,255,255,.055);
+  color: #c5c8ce;
+  font-size: 12px;
+}
+
+.mix-table-wrap tbody tr {
+  transition: background .2s;
+}
+
+.mix-table-wrap tbody tr:hover {
+  background: rgba(190,160,95,.045);
+}
+
+.mix-delete {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid rgba(190,50,60,.22);
+  border-radius: 7px;
+  background: rgba(150,25,35,.1);
+  color: #df777e;
+}
+
+.mix-delete:hover { background: rgba(150,25,35,.25); }
+
+.mix-progress {
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  margin: 15px 0;
+  border: 1px solid rgba(190,160,95,.17);
+  border-radius: 30px;
+  background: #090c12;
+}
+
+.mix-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #78613b, #d5b978);
+  box-shadow: 0 0 16px rgba(190,160,95,.25);
+  transition: width .4s ease;
+}
+
+.mix-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border: 1px solid rgba(190,65,75,.3);
+  border-radius: 8px;
+  background: rgba(130,25,35,.12);
+  color: #ef9ca2;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.mix-alert button {
+  border: 0;
+  background: transparent;
+  color: #ef9ca2;
+  font-size: 22px;
+}
+
+.mix-main footer {
+  padding: 22px 0;
+  border-top: 1px solid rgba(190,160,95,.13);
+  color: #626873;
+  text-align: center;
+  font: 600 9px 'Rajdhani', sans-serif;
+  letter-spacing: 2px;
+}
+
+.mix-appearance-form {
+  width: 100%;
+}
+
+.mix-appearance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+
+.mix-appearance-controls {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+}
+
+.mix-appearance-controls label {
+  color: #d6bd83;
+  font-size: 13px;
+}
+
+.mix-appearance-controls input:not([type="range"]) {
+  width: 100%;
+  color: #aaa;
+}
+
+.mix-appearance-controls input[type="range"] {
+  width: 100%;
+  accent-color: #b69a5c;
+}
+
+.mix-appearance-controls button {
+  min-height: 45px;
+  border: 0;
+  border-radius: 7px;
+  background: #b69a5c;
+  color: #111;
+  font-weight: 800;
+}
+
+.mix-appearance-preview {
+  min-height: 250px;
+  overflow: hidden;
+  border: 1px solid rgba(190,160,95,.2);
+  border-radius: 10px;
+  background: #090b10;
+}
+
+.mix-appearance-preview small {
+  display: block;
+  padding: 12px;
+  color: #d6bd83;
+}
+
+.mix-appearance-preview img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+}
+
+.mix-preview-empty {
+  display: grid;
+  place-items: center;
+  height: 220px;
+  color: #b69a5c;
+  font: 900 70px 'Rajdhani', sans-serif;
+}
+
+@media (max-width: 1050px) {
+  .mix-sidebar { width: 230px; min-width: 230px; }
+  .mix-main { padding: 0 22px 20px; }
+  .mix-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+
+@media (max-width: 720px) {
+  .mix-sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 275px;
+    min-width: 275px;
+    transform: translateX(105%);
+    transition: transform .25s ease;
+    box-shadow: -20px 0 50px rgba(0,0,0,.5);
   }
-  to {
-    opacity: .78;
-    transform: scale(1.01);
+
+  .mix-sidebar.open { transform: translateX(0); }
+
+  .mix-main { padding: 0 14px 18px; }
+
+  .mix-header { min-height: 85px; }
+
+  .mix-header h2 { font-size: 18px; }
+
+  .mix-menu {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(190,160,95,.25);
+    border-radius: 7px;
+    background: #171b24;
+    color: #d6bd83;
   }
+
+  .mix-role { font-size: 10px; padding: 7px 10px; }
+
+  .mix-hero { min-height: 175px; padding: 25px 20px; }
+  .mix-hero > strong { font-size: 100px; }
+  .mix-hero p { max-width: 230px; line-height: 1.8; }
+
+  .mix-stats { gap: 10px; }
+  .mix-stat { min-height: 100px; padding: 15px; }
+  .mix-stat strong { font-size: 22px; }
+
+  .mix-panel { padding: 15px; }
+  .mix-panel-header { align-items: stretch; }
+  .mix-add-form { width: 100%; }
+  .mix-add-form input { flex: 1; min-width: 120px; }
+  .mix-add-form button { white-space: nowrap; }
+  .mix-appearance-grid { grid-template-columns: 1fr; }
 }
 
-@keyframes mixCardIn {
-  from {
-    opacity: 0;
-    transform: perspective(1100px) rotateX(10deg) translateY(25px) scale(.95);
-    filter: blur(5px);
-  }
-  to {
-    opacity: 1;
-    transform: perspective(1100px) rotateX(0) translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
-
-/* الجوال */
-@media (max-width: 520px) {
-  .mix-login {
-    padding: 35px 14px !important;
-  }
-
-  .mix-login-card {
-    padding: 30px 23px 23px !important;
-  }
-
-  .mix-logo {
-    font-size: 45px !important;
-  }
-
-  .mix-login-card h1 {
-    font-size: 22px !important;
-  }
+@media (max-width: 390px) {
+  .mix-stats { grid-template-columns: 1fr 1fr; }
+  .mix-stat strong { font-size: 19px; }
+  .mix-role { display: none; }
 }
